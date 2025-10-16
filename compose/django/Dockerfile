@@ -22,7 +22,7 @@ RUN pip install -r /requirements/${BUILD_ENV}.txt \
     && rm -rf /requirements/
 
 # Copy scripts according to the environment
-COPY ./compose/django/${BUILD_ENV}/entrypoint /entrypoint
+COPY ./compose/django/entrypoint /entrypoint
 RUN sed -i 's/\r$//g' /entrypoint
 RUN chmod +x /entrypoint
 
@@ -30,16 +30,15 @@ COPY ./compose/django/${BUILD_ENV}/start /start
 RUN sed -i 's/\r$//g' /start
 RUN chmod +x /start
 
-COPY ./compose/django/${BUILD_ENV}/start-celeryworker /start-celeryworker
+COPY ./compose/django/start-celeryworker /start-celeryworker
 RUN sed -i 's/\r$//g' /start-celeryworker
 RUN chmod +x /start-celeryworker
 
-COPY ./compose/django/${BUILD_ENV}/start-celerybeat /start-celerybeat
+COPY ./compose/django/start-celerybeat /start-celerybeat
 RUN sed -i 's/\r$//g' /start-celerybeat
 RUN chmod +x /start-celerybeat
 
-
-COPY ./compose/django/prod/start-ws /start-ws
+COPY ./compose/django/start-ws /start-ws
 RUN sed -i 's/\r$//g' /start-ws
 RUN chmod +x /start-ws
 
@@ -48,4 +47,4 @@ COPY . /app
 
 WORKDIR /app
 
-ENTRYPOINT ["/entrypoint"] 
+ENTRYPOINT ["/entrypoint"]

@@ -1,4 +1,4 @@
 -r base.txt
 
 # Development only
-django-browser-reload==1.18.0 
+django-browser-reload==1.18.0

@@ -5,7 +5,7 @@ class TestConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         await self.accept()
         # Send HTML with hx-swap-oob for HTMX WebSocket
-        await self.send(text_data='<div id="status" hx-swap="swap"><div class="alert alert-success mb-2">WebSocket connection established!</div></div>')
+        await self.send(text_data='<div id="status" hx-swap="swap"><div class="alert alert-soft alert-success mb-2">WebSocket connection established!</div></div>')
 
     async def disconnect(self, close_code):
         pass

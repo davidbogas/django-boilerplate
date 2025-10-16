@@ -69,7 +69,7 @@ services:
     restart: unless-stopped
     command: ["/start"]
 
-  # WebSocket Server (Daphne)
+  # WebSocket Server
   ws_prod:
     profiles: ["prod"]
     build:

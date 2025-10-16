@@ -106,15 +106,6 @@ CACHES = {
     }
 }
 
-# Tasks
-
-TASKS = {
-    'default': {
-        'BACKEND': 'django_tasks.backends.database.DatabaseBackend',
-        'QUEUES': [],
-    }
-}
-
 # Password validation
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -199,24 +190,24 @@ INTERNAL_IPS = [
     '127.0.0.1',
 ]
 
-# Celery Configuration
+# Celery
 CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://redis:6379/0')
 CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://redis:6379/0')
 
-# Celery beat configuration
+# Celery beat
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
 # Celery timezone
 CELERY_TIMEZONE = 'UTC'
 
-# Celery task configuration
+# Celery task
 CELERY_TASK_ALWAYS_EAGER = False
 CELERY_TASK_EAGER_PROPAGATES = True
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_ACCEPT_CONTENT = ['json']
 
-# Celery worker configuration
+# Celery worker
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_WORKER_MAX_TASKS_PER_CHILD = 1000
 
