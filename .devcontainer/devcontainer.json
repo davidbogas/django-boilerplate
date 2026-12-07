@@ -26,19 +26,15 @@
 	"remoteEnv": {
 		"PYTHONPATH": "${containerWorkspaceFolder}/app"
 	},
-	"forwardPorts": [8000, 5432, 6379, 8080],
+	// The dev server on every interface of the host, like runserver 0.0.0.0: a phone on
+	// the same network opens http://<the computer's IP>:8000 (README). Published by Docker
+	// when the container is created, so it does not depend on the editor's port forwarding.
+	"appPort": ["8000:8000"],
+	// The local production stack (make prod-local) stays on this computer only
+	"forwardPorts": [8080],
 	"portsAttributes": {
-		"8000": {
-			"label": "Django Dev Server"
-		},
 		"8080": {
-			"label": "Nginx"
-		},
-		"5432": {
-			"label": "PostgreSQL"
-		},
-		"6379": {
-			"label": "Redis"
+			"label": "Nginx (make prod-local)"
 		}
 	},
 	"postCreateCommand": ".devcontainer/setup.sh",

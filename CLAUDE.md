@@ -18,7 +18,7 @@ docker exec -w /app/app app_web python manage.py test        # whole suite
 docker exec -w /app/app app_web python manage.py makemigrations
 ```
 
-Work from the devcontainer (`.devcontainer/`): it has its own Docker, where `make up` runs the stack, and headless Chromium for checking pages in a real browser: Playwright for Python (`from playwright.sync_api import sync_playwright`) or `chromium --headless`, against http://localhost:8000. Neither is in the app's requirements.
+Work from the devcontainer (`.devcontainer/`): it has its own Docker, where `make up` runs the stack, and headless Chromium for checking pages in a real browser: Playwright for Python (`from playwright.sync_api import sync_playwright`) or `chromium --headless`, against http://localhost:8000. Neither is in the app's requirements. Port 8000 is published on every interface of the host (`appPort`), so a phone on the same network can open the dev server (README: no secure context there, so no service worker or push).
 
 The Celery worker does not reload code: after adding or changing a task, `docker restart app_celery app_celery_beat`.
 

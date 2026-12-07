@@ -83,6 +83,14 @@ make help
 - **Email previews** (staff, `DEBUG` only): http://localhost:8000/__emails__/
 - **Requests and SQL queries** ([silk](https://github.com/jazzband/django-silk), staff, `DEBUG` only): http://localhost:8000/__silk__/
 
+### 6. Open it on a phone
+
+The devcontainer publishes port 8000 on every interface of your computer (`appPort` in `.devcontainer/devcontainer.json`, like `runserver 0.0.0.0`), so a phone on the same network opens `http://<your computer's IP>:8000`. Find that IP with `ipconfig getifaddr en0` (macOS), `hostname -I` (Linux) or `ipconfig` (Windows: the IPv4 address of the Wi-Fi or Ethernet adapter). The first time, the computer's firewall may ask to allow Docker.
+
+- It needs `ALLOWED_HOSTS='*'` (the default in `.env.example`); signing in and forms work without changing `CSRF_TRUSTED_ORIGINS`.
+- Over plain `http://` with an IP the browser has no secure context: no service worker (offline pages, installing the app) and no push notifications. Everything else works: pages, transitions, live updates.
+- Anyone on the network can open it while the devcontainer runs, with `DEBUG` on. Changing `appPort` takes a "Rebuild Container"; the database survives it (its volume is in the devcontainer's Docker).
+
 ## Development Commands
 
 The project includes a Makefile with useful commands:
