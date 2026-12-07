@@ -83,7 +83,8 @@ window.addEventListener('popstate', (e) => {
   const html = pageCache.get(currentPath());
   if (html !== undefined) {
     document.documentElement.dataset.navDirection = direction;
-    htmx.swap(content, html, { swapStyle: 'innerHTML', transition: !animated }, {});
+    // The kept copy may be out of date: its live regions ask for theirs
+    htmx.swap(content, html, { swapStyle: 'innerHTML', transition: !animated }, { afterSettleCallback: () => refreshLiveRegions() });
     return;
   }
 
@@ -175,6 +176,52 @@ document.addEventListener('DOMContentLoaded', () => {
   if ('servedFromCache' in document.body.dataset) showOfflineToast(offlineTexts.cached);
 });
 
+
+
+// Live updates (see ws/realtime.py) ------------------------------------------------------
+//
+// Pages of a signed-in user (body[data-live-url], templates/app/base.html) keep one
+// WebSocket open. Each message the server pushes becomes a "live:<type>" event; a
+// {"type": "refresh", "topic": …} refreshes the <c-live> regions that follow the topic.
+// After a reconnection, or coming back online, they all refresh: anything may have
+// changed meanwhile.
+
+const liveRefreshTimers = new WeakMap();
+
+function refreshLiveRegions(topic = '*') {
+  document.querySelectorAll('[data-live]').forEach((el) => {
+    const topics = el.dataset.liveTopics.split(/\s+/);
+    if (topic !== '*' && !topics.includes('*') && !topics.includes(topic)) return;
+    // Several changes usually come together: one refresh
+    clearTimeout(liveRefreshTimers.get(el));
+    liveRefreshTimers.set(el, setTimeout(() => htmx.trigger(el, 'live-refresh'), 200));
+  });
+}
+
+document.addEventListener('live:refresh', (e) => refreshLiveRegions(e.detail.topic));
+
+function connectLiveUpdates(attempt = 0) {
+  const path = document.body.dataset.liveUrl;
+  if (!path) return;
+  const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+  const socket = new WebSocket(`${protocol}://${location.host}${path}`);
+
+  socket.addEventListener('open', () => {
+    if (attempt > 0) refreshLiveRegions();
+    attempt = 0;
+  });
+  socket.addEventListener('message', (message) => {
+    const data = JSON.parse(message.data);
+    document.dispatchEvent(new CustomEvent(`live:${data.type}`, { detail: data }));
+  });
+  socket.addEventListener('close', (e) => {
+    if (e.code === 4401) return;  // Not signed in
+    setTimeout(() => connectLiveUpdates(attempt + 1), Math.min(30000, 1000 * 2 ** attempt));
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => connectLiveUpdates());
+window.addEventListener('online', () => refreshLiveRegions());
 
 // FlyonUI ----------------------------------------------------------------------------
 //

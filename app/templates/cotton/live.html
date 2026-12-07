@@ -1,0 +1,17 @@
+<c-vars topics="*" url="" />
+{% comment %}
+A region that refreshes itself when the server says that something it shows changed
+(ws/realtime.py: refresh_live(), refresh_on_change()). It is the page's `live` partial:
+
+    {% partialdef live inline %}<c-live topics="account">…</c-live>{% endpartialdef live %}
+
+It asks for its page with ?live=1 (utils.htmx.render_page renders only that partial)
+and is replaced by the answer. topics: space-separated, or "*" for any change.
+url: the page's path, when another view renders the region (e.g. after a POST).
+Other attributes (class, id…) pass through.
+{% endcomment %}
+<div data-live data-live-topics="{{ topics }}"
+     hx-get="{% if url %}{{ url }}?live=1{% else %}{{ request.path }}{% querystring live=1 %}{% endif %}"
+     hx-trigger="live-refresh" hx-swap="outerHTML" hx-disinherit="*" {{ attrs }}>
+    {{ slot }}
+</div>

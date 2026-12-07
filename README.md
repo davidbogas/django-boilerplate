@@ -12,7 +12,7 @@ My personal and very opinionated Django boilerplate for quickly starting project
 - [django-allauth](https://allauth.org/): email-only accounts, emails sent with Celery
 - Image uploads shrunk and compressed on save (Pillow), private files served by permission-checking views
 - [Celery](https://github.com/celery/celery) with [Redis](https://redis.io/) for background tasks (periodic tasks in `CELERY_BEAT_SCHEDULE`)
-- [Django Channels](https://channels.readthedocs.io/) for WebSockets
+- [Django Channels](https://channels.readthedocs.io/) for WebSockets: pages refresh the regions that a change affects, live
 - Installable app (PWA): manifest, icons made from one PNG, and a service worker that keeps the pages seen for when there is no connection
 - [PostgreSQL](https://www.postgresql.org/) database
 - Full Docker development environment with devcontainer support

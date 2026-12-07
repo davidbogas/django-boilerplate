@@ -2,10 +2,11 @@
 {% comment %}
 The app shell: header, #app-content (the scrolling area where pages swap in) and
 footer. Page templates extend it and wrap their content in an `app_content`
-partial with <c-frame> (see utils/htmx.py).
+partial with <c-frame> (see utils/htmx.py). Signed-in users' pages open the
+WebSocket of live updates (data-live-url, see ws/realtime.py).
 {% endcomment %}
 
-{% block body_attrs %} class="app-shell"{% endblock body_attrs %}
+{% block body_attrs %} class="app-shell"{% if user.is_authenticated %} data-live-url="/ws/updates/"{% endif %}{% endblock body_attrs %}
 
 {% block body %}
     {# Where <c-redirect> elements from navigate() are swapped #}

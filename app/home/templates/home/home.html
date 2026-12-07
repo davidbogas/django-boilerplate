@@ -25,6 +25,21 @@
                 </div>
             </div>
         </div>
+
+        {# Live updates demo: refreshed when the account changes elsewhere (users/models.py, ws/realtime.py) #}
+        {% partialdef live inline %}
+            {% if user.is_authenticated %}
+                <c-live topics="account" class="card mt-4 w-full max-w-md bg-base-100 shadow-xl">
+                    <div class="card-body flex-row items-center gap-4 text-start">
+                        <c-avatar :user="user" size="size-12" />
+                        <div class="min-w-0">
+                            <h2 class="card-title truncate">{{ user.display_name }}</h2>
+                            <p class="text-sm text-base-content/70">{% translate 'Change your name or photo in another tab or device: this card updates by itself.' %}</p>
+                        </div>
+                    </div>
+                </c-live>
+            {% endif %}
+        {% endpartialdef live %}
     </section>
 </c-frame>
 {% endpartialdef app_content %}

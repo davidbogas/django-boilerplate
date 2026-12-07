@@ -8,6 +8,7 @@ from django.utils.translation import gettext_lazy as _
 from utils.files import delete_files_on_change
 from utils.images import MAX_UPLOAD_BYTES, OptimizedImageField
 from utils.validators import MaxFileSizeValidator
+from ws.realtime import refresh_on_change
 
 
 class UserManager(BaseUserManager):
@@ -83,3 +84,5 @@ class User(AbstractUser):
 
 
 delete_files_on_change(User, 'avatar')
+# The user's pages that show the account (the home page's card) follow its changes
+refresh_on_change(User, 'account', users=lambda user: [user.pk])

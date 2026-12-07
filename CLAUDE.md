@@ -146,6 +146,16 @@ Every `hx-confirm` opens the global modal (`templates/confirm_modal.html`, in `b
 
 `templates/404.html`, `403.html`, `403_csrf.html` and `500.html` extend `error.html`. `500.html` is rendered without context (no request or user), so nothing in `error.html` or `base.html` may require it, nor query the database. htmx does not swap error responses: a page navigation into `#app-content` that fails is loaded again as a whole page (`htmx:responseError` in `static/js/scripts.js`), to show the error page.
 
+## Live updates
+
+Pages of a signed-in user keep a WebSocket open (`/ws/updates/`, `ws.consumers.UpdatesConsumer`, group `user_<id>`; `data-live-url` on `<body>` in `templates/app/base.html`). scripts.js reconnects with a growing delay.
+
+- `ws.realtime.push_to_users(user_ids, data)` sends JSON to every open page of the users once the transaction commits (best effort: errors are logged, the request goes on). scripts.js dispatches it as a `live:<type>` DOM event.
+- A region that must stay up to date is the page's `live` partial, wrapped in `<c-live>`: `{% partialdef live inline %}<c-live topics="account">…</c-live>{% endpartialdef live %}`. It reloads itself with `?live=1` (`render_page` renders only that partial). One per page; `topics` are space-separated, `*` for any.
+- `refresh_live(user_ids, topic)` refreshes the users' regions that follow the topic. `refresh_on_change(Model, topic, users=lambda obj: [...])`, called after the model like `delete_files_on_change`, does it after every save or delete, from views, the admin or the shell. Many-to-many changes need their own `m2m_changed` receiver. Example: `User` → `account`, the home page's card.
+- Every region refreshes after a reconnection, when the browser comes back online, and on a page restored from history. The service worker never stores `?live=1`.
+- The echo demo on the home page (`/ws/test/`, htmx's ws extension) is separate.
+
 ## Redis, Celery and Channels
 
 - One Redis server (`REDIS_URL`), one database per use: Celery broker 0, cache 1, Channels 2. The cache has its own database because `cache.clear()` empties it whole.
