@@ -17,7 +17,7 @@ from django.utils import translation
 from django_htmx.middleware import HtmxDetails
 
 from .decorators import htmx_view
-from .htmx import add_toast, add_trigger, navigate, refuse, render_page
+from .htmx import add_toast, add_trigger, htmx_target_id, is_page_swap, navigate, refuse, render_page
 from .navigation import footer_items
 from .urls import safe_referer, safe_url
 
@@ -106,15 +106,27 @@ class RenderPageTests(SimpleTestCase):
         self.assertEqual(self.render(make_request()), '<html><section><p>42</p></section></html>')
 
     def test_page_navigation_renders_only_the_app_content(self):
-        html = self.render(make_request(htmx=True, target='app-content'))
+        html = self.render(make_request(htmx=True, target='div#app-content'))
         self.assertEqual(html, '<section><p>42</p></section>')
 
     def test_other_htmx_requests_get_the_full_page(self):
-        html = self.render(make_request(htmx=True, target='somewhere-else'))
+        html = self.render(make_request(htmx=True, target='div#somewhere-else'))
         self.assertTrue(html.startswith('<html>'))
 
     def test_live_refresh_renders_only_the_live_partial(self):
-        self.assertEqual(self.render(make_request('/?live=1', htmx=True, target='app-content')), '<p>42</p>')
+        self.assertEqual(self.render(make_request('/?live=1', htmx=True, target='div#app-content')), '<p>42</p>')
+
+    def test_target_id(self):
+        self.assertEqual(htmx_target_id(make_request(htmx=True, target='div#app-content')), 'app-content')
+        self.assertEqual(htmx_target_id(make_request(htmx=True, target='app-content')), 'app-content')
+        self.assertIsNone(htmx_target_id(make_request(htmx=True)))
+        self.assertIsNone(htmx_target_id(make_request(target='div#app-content')))  # Not htmx
+
+    def test_only_swaps_into_app_content_are_page_swaps(self):
+        self.assertTrue(is_page_swap(make_request(htmx=True, target='div#app-content')))
+        self.assertFalse(is_page_swap(make_request(htmx=True, target='div#avatar')))
+        self.assertFalse(is_page_swap(make_request()))
+        self.assertFalse(is_page_swap(RequestFactory().get('/')))  # Without HtmxMiddleware
 
     def test_status(self):
         response = render_page(make_request(), 'page.html', status=422)

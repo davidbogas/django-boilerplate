@@ -1,4 +1,4 @@
-{% extends request.htmx|yesno:'allauth/layouts/manage_partial.html,app/base.html' %}
+{% extends page_swap|yesno:'allauth/layouts/manage_partial.html,app/base.html' %}
 {% load allauth %}
 {% comment %}
 Account management pages (email, password) inside the app shell, with a back

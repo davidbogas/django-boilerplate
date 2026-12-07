@@ -159,6 +159,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'notifications.context_processors.notifications',
                 'siteconfig.context_processors.site_config',
+                'utils.context_processors.htmx',
             ],
             'libraries': {
                 'custom_tags': 'templatetags.custom_tags',

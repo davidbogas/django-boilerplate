@@ -15,7 +15,7 @@ from .registry import TYPES, Content, NotificationType
 from .services import channel_enabled, notify, set_channel
 from .tasks import send_notification_email, send_notification_push
 
-HTMX = {'HX-Request': 'true', 'HX-Target': 'app-content'}
+HTMX = {'HX-Request': 'true', 'HX-Target': 'div#app-content'}
 VAPID = {'VAPID_PUBLIC_KEY': 'public', 'VAPID_PRIVATE_KEY': 'private'}
 NO_VAPID = {'VAPID_PUBLIC_KEY': '', 'VAPID_PRIVATE_KEY': ''}  # Whatever the developer's .env has
 

@@ -48,7 +48,7 @@ class MaintenanceModeTests(TestCase):
         self.client.force_login(User.objects.create_user(email='ana@example.com', password='x', name='Ana'))
         self.assertEqual(self.client.get('/account/').status_code, 503)
         # htmx does not swap it: scripts.js loads the whole page
-        self.assertEqual(self.client.get('/account/', headers={'HX-Request': 'true', 'HX-Target': 'app-content'}).status_code, 503)
+        self.assertEqual(self.client.get('/account/', headers={'HX-Request': 'true', 'HX-Target': 'div#app-content'}).status_code, 503)
 
     def test_its_message(self):
         configure(maintenance_message='Back at 10:00.\nSorry!')

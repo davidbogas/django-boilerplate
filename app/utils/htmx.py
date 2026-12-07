@@ -16,6 +16,31 @@ from django.template.loader import render_to_string
 TOAST_LEVELS = {'debug', 'info', 'success', 'warning', 'error'}
 
 
+def htmx_target_id(request):
+    """
+    The id of the element an htmx request swaps into. htmx 4 sends HX-Target as
+    `tag#id` (e.g. `div#app-content`); an element without an id gives None.
+    Requests that did not go through HtmxMiddleware count as not htmx.
+    """
+    htmx = getattr(request, 'htmx', None)
+    target = htmx.target if htmx else None
+    if not target:
+        return None
+    tag, sep, element_id = target.partition('#')
+    if not sep:
+        return target  # htmx 2 sends the id alone (until the move to htmx 4)
+    return element_id or None
+
+
+def is_page_swap(request):
+    """
+    An htmx page navigation, which swaps only the page's content into
+    #app-content. Any other htmx request (an in-place update, restoring the
+    history) gets the whole page.
+    """
+    return htmx_target_id(request) == 'app-content'
+
+
 def render_page(request, template_name, context=None, status=None):
     """
     Render a full page, or only its `app_content` partial for HTMX page
@@ -24,7 +49,7 @@ def render_page(request, template_name, context=None, status=None):
     """
     if request.GET.get('live'):
         template_name = f'{template_name}#live'
-    elif request.htmx and request.htmx.target == 'app-content':
+    elif is_page_swap(request):
         template_name = f'{template_name}#app_content'
     return render(request, template_name, context, status=status)
 

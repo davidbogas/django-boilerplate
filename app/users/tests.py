@@ -16,7 +16,7 @@ from .models import User
 from .tasks import send_email
 
 PASSWORD = 'Sup3r-secret-pass'
-HTMX = {'HX-Request': 'true', 'HX-Target': 'app-content'}
+HTMX = {'HX-Request': 'true', 'HX-Target': 'div#app-content'}
 
 
 class SignupTests(TestCase):
@@ -105,6 +105,12 @@ class ManagePagesTests(TestCase):
         self.assertIn('<title>Change Password · App Name</title>', html)
         self.assertIn('class="app-frame', html)
         self.assertRegex(html, r'<form [^>]*hx-boost="true" hx-target="#app-content"')
+
+    def test_other_htmx_requests_get_the_whole_page(self):
+        headers = {'HX-Request': 'true', 'HX-Target': 'div#app-shell'}  # e.g. restoring the history
+        html = self.client.get('/accounts/password/change/', headers=headers).content.decode()
+        self.assertIn('id="app-content"', html)
+        self.assertNotIn('hx-swap-oob', html)
 
     def test_form_errors_come_back_in_the_framed_content(self):
         response = self.client.post('/accounts/password/change/', {

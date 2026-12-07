@@ -83,7 +83,7 @@ class HomeTests(TestCase):
         self.assertContains(self.client.get('/'), '"historyEnabled": false')
 
     def test_page_navigation_sends_the_content_with_header_and_footer_out_of_band(self):
-        response = self.client.get('/', headers={'HX-Request': 'true', 'HX-Target': 'app-content'})
+        response = self.client.get('/', headers={'HX-Request': 'true', 'HX-Target': 'div#app-content'})
         html = response.content.decode()
         self.assertNotIn('<html', html)
         self.assertNotIn('id="app-content"', html)
@@ -91,6 +91,13 @@ class HomeTests(TestCase):
         self.assertIn('<title>App Name</title>', html)
         self.assertIn('id="navbar-title" class="flex min-w-0 flex-1 items-center gap-2" hx-swap-oob="true"', html)
         self.assertRegex(html, r'<footer id="footer"[^>]* hx-swap-oob="true"')
+
+    def test_other_htmx_requests_get_the_whole_page_without_out_of_band_parts(self):
+        # e.g. htmx restoring the history into the shell: a page like any other
+        response = self.client.get('/', headers={'HX-Request': 'true', 'HX-Target': 'div#app-shell'})
+        html = response.content.decode()
+        self.assertIn('id="app-content"', html)
+        self.assertNotIn('hx-swap-oob', html)
 
 
 class ErrorPagesTests(TestCase):
