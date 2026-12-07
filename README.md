@@ -36,7 +36,7 @@ Copy the example environment file and customize it:
 cp .env.example .env
 ```
 
-Edit the `.env` file and adjust the variables as needed for your environment. Redis runs as a service; `REDIS_URL` (default `redis://redis:6379`) only needs changing to use another server.
+Edit the `.env` file and adjust the variables as needed for your environment (see [Environment variables](#environment-variables)).
 
 ### 3. Development with VSCode/Cursor (Recommended)
 
@@ -93,6 +93,21 @@ The project includes a Makefile with useful commands:
 | `make rebuild` | Rebuild the images (e.g. after changing requirements) and recreate the containers, keeping the data |
 | `make backup` | Dump the database to `backups/` |
 | `make clean` | Remove the containers **and the volumes** (deletes the database); asks for confirmation |
+
+## Environment variables
+
+| Variable | Notes |
+|----------|-------|
+| `PROJECT_NAME` | Prefix for container and volume names |
+| `SECRET_KEY`, `DEBUG` | |
+| `ON_PRODUCTION` | `True` enables secure cookies and trusts `X-Forwarded-Proto` from the proxy |
+| `ALLOWED_HOSTS` | Comma-separated |
+| `SITE_URL` | Public URL: links built outside a request (emails, push), and the default trusted origin for CSRF |
+| `CSRF_TRUSTED_ORIGINS` | Comma-separated, e.g. `https://example.com`; defaults to `SITE_URL` |
+| `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS` | Production only, off by default (the proxy usually redirects to HTTPS). Enable HSTS only once HTTPS works everywhere |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | Database |
+| `REDIS_URL` | Default `redis://redis:6379` (the Compose service). Celery uses database 0, the cache 1 and Channels 2 |
+| `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Default to database 0 of `REDIS_URL` |
 
 ## Production Deployment
 

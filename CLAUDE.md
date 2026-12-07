@@ -22,6 +22,10 @@ Tests use a locmem cache, an in-memory channel layer and eager Celery (see the `
 
 The dev `web` container runs the Tailwind watcher, so `app/theme/static/css/dist/styles.css` (committed) is rebuilt when templates change. Commit it together with the templates that need new classes.
 
+## Settings and environment
+
+Settings read the environment (and `.env`) with python-decouple; every variable is listed in README.md. Lists such as `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` are comma-separated. `ON_PRODUCTION=True` turns on secure cookies and trusts `X-Forwarded-Proto` (nginx sets it); SSL redirect and HSTS are opt-in. `SITE_URL` is the public URL for links built without a request (Celery).
+
 ## Uploaded files
 
 Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE_MEDIA_ROOT` (`private/media/`). In development both folders are bind-mounted from the repo (their contents are ignored by git); in production they are the `media_data` and `private_media_data` volumes. Either way they survive rebuilds.

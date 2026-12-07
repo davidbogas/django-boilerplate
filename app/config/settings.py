@@ -1,7 +1,7 @@
 import sys
 
 from pathlib import Path
-from decouple import config
+from decouple import Csv, config
 from django.templatetags.static import static
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -11,7 +11,27 @@ SECRET_KEY = config('SECRET_KEY')
 DEBUG = config('DEBUG', default=False, cast=bool)
 ON_PRODUCTION = config('ON_PRODUCTION', default=False, cast=bool)
 
-ALLOWED_HOSTS = [config('ALLOWED_HOSTS')]
+# Comma-separated, e.g. example.com,www.example.com
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', cast=Csv())
+
+# Public URL of the site, for links built outside a request (emails and push sent by Celery)
+SITE_URL = config('SITE_URL', default='http://localhost:8000/')
+
+# Origins allowed to send POST requests over HTTPS (e.g. https://example.com).
+# An origin has no path, not even a trailing slash.
+CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', cast=Csv(), default=SITE_URL.rstrip('/'))
+
+# Production runs behind nginx (and possibly a TLS-terminating proxy in front of it):
+# trust X-Forwarded-Proto to know the original request was HTTPS.
+if ON_PRODUCTION:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Usually done by the proxy; enable here only if it is not
+    SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=False, cast=bool)
+    # Enable (e.g. 31536000) once HTTPS works everywhere: browsers remember it
+    SECURE_HSTS_SECONDS = config('SECURE_HSTS_SECONDS', default=0, cast=int)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = config('SECURE_HSTS_INCLUDE_SUBDOMAINS', default=False, cast=bool)
 
 
 # Application definition
