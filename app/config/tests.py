@@ -79,3 +79,21 @@ class ManifestStaticFilesTests(TestCase):
         self.assertRegex(html, r'/static/js/htmx\.min\.[0-9a-f]{12}\.js')
         self.assertRegex(html, r'/static/images/favicon\.[0-9a-f]{12}\.svg')
         self.assertIsNone(re.search(r'/static/[^"]*?(?<!\.[0-9a-f]{12})\.(js|css|svg)"', html))
+
+
+class VendoredScriptsTests(SimpleTestCase):
+    """static/js/ copies of npm packages match the versions installed for Tailwind."""
+
+    NODE_MODULES = APP_DIR / 'theme' / 'static_src' / 'node_modules'
+    COPIES = {
+        'flyonui.js': 'flyonui/flyonui.js',
+        'notyf.min.js': 'notyf/notyf.min.js',
+    }
+
+    def test_copies_match_node_modules(self):
+        if not self.NODE_MODULES.is_dir():
+            self.skipTest('npm packages not installed')
+        for name, source in self.COPIES.items():
+            with self.subTest(name):
+                vendored = (APP_DIR / 'static' / 'js' / name).read_bytes()
+                self.assertEqual(vendored, (self.NODE_MODULES / source).read_bytes(), f'Copy {source} to static/js/{name}')

@@ -25,7 +25,7 @@
     "tailwindcss": "^4.1.0"
   },
   "dependencies": {
-    "flyonui": "^2.4.0",
+    "flyonui": "^2.4.1",
     "notyf": "^3.10.0"
   }
 }

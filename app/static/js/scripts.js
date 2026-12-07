@@ -149,6 +149,26 @@ document.addEventListener('DOMContentLoaded', () => showPendingToasts());
 document.body.addEventListener('htmx:afterSettle', (e) => showPendingToasts(e.target));
 
 
+// FlyonUI ----------------------------------------------------------------------------
+//
+// Swapped content (pages and in-place updates) needs its FlyonUI components set up.
+// autoInit() skips elements already set up and forgets removed ones. One call per
+// swap, although htmx:afterSettle fires for the target and each out-of-band element:
+// it runs before htmx lets the View Transition capture the new page, so the page
+// slides in with its components ready.
+
+let flyonuiInitQueued = false;
+
+document.body.addEventListener('htmx:afterSettle', () => {
+  if (flyonuiInitQueued || !window.HSStaticMethods) return;
+  flyonuiInitQueued = true;
+  queueMicrotask(() => {
+    flyonuiInitQueued = false;
+    HSStaticMethods.autoInit();
+  });
+});
+
+
 // Error pages (templates/404.html, 403.html, 500.html…) ------------------------------
 //
 // htmx does not swap error responses, so a page that fails to load would leave the
