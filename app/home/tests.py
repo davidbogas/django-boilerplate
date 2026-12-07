@@ -44,10 +44,26 @@ class CeleryTaskTests(TestCase):
 
 
 class HomeTests(TestCase):
-    def test_home_renders(self):
+    def test_home_renders_in_the_app_shell(self):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'js/htmx.min.js')
+        self.assertContains(response, 'id="app-content"')
+        self.assertContains(response, 'id="footer"')
+        self.assertContains(response, '<title>App Name</title>', html=False)
+        # Every htmx request carries the CSRF token
+        self.assertContains(response, 'hx-headers=\'{"X-CSRFToken": "')
+        self.assertIn('HX-Request', response['Vary'])
+
+    def test_page_navigation_sends_the_content_with_header_and_footer_out_of_band(self):
+        response = self.client.get('/', headers={'HX-Request': 'true', 'HX-Target': 'app-content'})
+        html = response.content.decode()
+        self.assertNotIn('<html', html)
+        self.assertNotIn('id="app-content"', html)
+        self.assertIn('class="app-frame', html)
+        self.assertIn('<title>App Name</title>', html)
+        self.assertIn('id="navbar-title" class="flex min-w-0 flex-1 items-center gap-2" hx-swap-oob="true"', html)
+        self.assertRegex(html, r'<footer id="footer"[^>]* hx-swap-oob="true"')
 
 
 class ErrorPagesTests(TestCase):

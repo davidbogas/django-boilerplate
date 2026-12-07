@@ -1,0 +1,13 @@
+<c-vars url direction="left" class="" />
+{% comment %}
+Link to a page of the app: loads its `app_content` into #app-content and pushes
+the URL. `direction` (left/right) is the way the page slides. Other attributes
+(aria-label, title, id…) are passed on.
+{% endcomment %}
+<a href="{{ url }}" class="{{ class }}"
+    hx-get="{{ url }}"
+    hx-target="#app-content"
+    hx-swap="innerHTML scroll:top"
+    hx-sync="#app-content:replace"
+    hx-push-url="true"
+    data-direction="{{ direction }}" {{ attrs }}>{{ slot }}</a>

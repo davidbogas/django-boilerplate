@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% comment %}
+The app shell: header, #app-content (the scrolling area where pages swap in) and
+footer. Page templates extend it and wrap their content in an `app_content`
+partial with <c-frame> (see utils/htmx.py).
+{% endcomment %}
+
+{% block body_attrs %} class="app-shell"{% endblock body_attrs %}
+
+{% block body %}
+    {# Where <c-redirect> elements from navigate() are swapped #}
+    <div id="hx-dummy" class="hidden"></div>
+    {% block header %}
+        {% include 'app/header.html' %}
+    {% endblock header %}
+    <main class="relative w-full max-w-3xl mx-auto overflow-x-hidden">
+        <div id="app-content" class="absolute inset-0 overflow-y-auto [scrollbar-gutter:stable]">
+            {% block app_content %}
+                {% block content %}
+                {% endblock content %}
+            {% endblock app_content %}
+        </div>
+    </main>
+    {% include 'app/footer.html' %}
+{% endblock body %}

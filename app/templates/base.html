@@ -9,21 +9,24 @@ context (no request, no user): nothing here may depend on it.
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
-        <title>{% block title %}{% site_name %}{% endblock title %}</title>
+        <title>{% block title %}{% include 'title.html' %}{% endblock title %}</title>
         <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
         <script src="{% static 'js/htmx.min.js' %}" defer></script>
         <script src="{% static 'js/htmx.ws.js' %}" defer></script>
         <link rel="stylesheet" href="{% static 'css/style.css' %}">
         {% tailwind_css %}
         {% block head %}
-        {% endblock %}
+        {% endblock head %}
     </head>
-    <body>
-        {% block content %}
-        {% endblock %}
+    {# Every htmx request carries the CSRF token #}
+    <body{% block body_attrs %}{% endblock body_attrs %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+        {% block body %}
+            {% block content %}
+            {% endblock content %}
+        {% endblock body %}
         {% include 'toasts.html' %}
         {% include 'scripts.html' %}
         {% block scripts %}
-        {% endblock %}
+        {% endblock scripts %}
     </body>
 </html>

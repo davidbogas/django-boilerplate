@@ -52,7 +52,8 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 - `app/home/`: the home page.
 - `app/users/`: custom `User` model (email as the login field; `username` is generated on save).
 - `app/ws/`: WebSocket consumers (`/ws/test/` echo demo on the home page).
-- `app/templates/`: base layout and Cotton components (`app/templates/cotton/`).
+- `app/templates/`: base layout (`base.html`), the app shell (`app/`) and Cotton components (`cotton/`).
+- `app/utils/`: shared helpers: htmx responses (`htmx.py`), view decorators, the footer navigation (`navigation.py`), `safe_referer()` (`urls.py`).
 - `app/theme/`: Tailwind sources (`static_src/`) and build (django-tailwind).
 
 ## Templates
@@ -61,6 +62,18 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 - Cotton components live in `app/templates/cotton/` and are used as `<c-name>`.
 - The site's name is `settings.SITE_NAME`; templates show it with `{% site_name %}` (`custom_tags`), which needs no context.
 - Icons: Iconify via Tailwind classes such as `icon-[solar--home-2-linear]`; the class must appear literally in a template so Tailwind generates it.
+
+## Pages and navigation
+
+The app is a shell (`templates/app/base.html`): header, a scrolling `#app-content` and a bottom navigation (footer). Pages swap into `#app-content` with htmx; the shell stays.
+
+- A page template extends `app/base.html` and wraps its content in an `app_content` partial with `<c-frame>`:
+  `{% block content %}{% partialdef app_content inline %}<c-frame>...</c-frame>{% endpartialdef app_content %}{% endblock content %}`.
+- Its view is decorated with `@htmx_view` (`utils.decorators`: `Vary: HX-Request, HX-Target`) and returns `render_page(request, template, context)` (`utils.htmx`): the full page, only `app_content` when htmx targets `#app-content`, or only the `live` partial with `?live=1`.
+- In htmx navigations `<c-frame>` also sends the `<title>` (`templates/title.html`, from the `title` context variable), the header and footer (out of band) and pending toasts. A view gives `title` and `back_url` for a back arrow with the title in the header; `safe_referer(request, default)` is a safe back URL.
+- Links between pages: `<c-link url="..." direction="left|right">` (direction is the way the page slides; other attributes pass through). The footer items and their order are in `utils/navigation.py`.
+- After a successful POST, `navigate(request, url, message=None, direction=..., level=...)`: htmx requests get a `<c-redirect>` (loads the page into `#app-content`, swapped into the hidden `#hx-dummy`) plus a toast; others a redirect plus a Django message. `refuse(message)` rejects an in-place action: 204 and an error toast.
+- `base.html` puts the CSRF token in `hx-headers` on `<body>`, so htmx POSTs need no `{% csrf_token %}` (forms that also work without htmx still need it).
 
 ## Toasts
 

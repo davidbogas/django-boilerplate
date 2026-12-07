@@ -19,6 +19,15 @@ def site_name():
     return settings.SITE_NAME
 
 
+@register.simple_tag(takes_context=True)
+def footer_items(context):
+    """Items of the bottom navigation for the current page (utils/navigation.py)."""
+    from utils.navigation import footer_items as items_for
+
+    request = context.get('request')
+    return items_for(request.path if request else '')
+
+
 @register.simple_tag
 def custom_tag(value):
     return value

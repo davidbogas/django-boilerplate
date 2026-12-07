@@ -1,0 +1,41 @@
+{% load i18n custom_tags %}
+{% comment %}
+The app's header. With HTMX, <c-frame> sends its parts again out of band
+(`full_header`), so they match the new page: a back arrow and the page title
+when the view gives a `back_url`, the site name otherwise.
+{% endcomment %}
+<header class="border-b border-base-content/10 bg-base-100 pt-[env(safe-area-inset-top)]">
+    <nav class="navbar mx-auto w-full max-w-3xl gap-2">
+        {% partialdef title inline %}
+            <div id="navbar-title" class="flex min-w-0 flex-1 items-center gap-2"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
+                {% url 'home:home' as home_url %}
+                {% if back_url %}
+                    <c-link url="{{ back_url }}" direction="right" class="btn btn-text btn-circle btn-sm" aria-label="{% translate 'Back' %}">
+                        <span class="icon-[solar--arrow-left-linear] size-5"></span>
+                    </c-link>
+                    <span class="truncate text-lg font-semibold">{{ title }}</span>
+                {% elif request.path == home_url %}
+                    <span class="text-xl font-bold">{% site_name %}</span>
+                {% else %}
+                    <c-link url="{{ home_url }}" direction="right" class="text-xl font-bold">{% site_name %}</c-link>
+                {% endif %}
+            </div>
+        {% endpartialdef title %}
+        <div class="navbar-end flex items-center gap-4">
+            {% partialdef user_menu inline %}
+                <div id="navbar-user" class="flex items-center gap-2"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
+                    {% if request.user.is_staff %}
+                        <a href="{% url 'admin:index' %}" class="btn btn-text btn-circle btn-sm" aria-label="{% translate 'Admin' %}">
+                            <span class="icon-[solar--settings-linear] size-5"></span>
+                        </a>
+                    {% endif %}
+                </div>
+            {% endpartialdef user_menu %}
+        </div>
+    </nav>
+</header>
+
+{% partialdef full_header %}
+    {% partial title %}
+    {% partial user_menu %}
+{% endpartialdef full_header %}

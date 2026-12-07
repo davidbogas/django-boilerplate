@@ -1,1 +1,11 @@
-/* Your custom styles here */
+/* The app shell (templates/app/base.html): header, scrolling content, footer */
+body.app-shell {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100dvh;
+}
+
+/* A little room under the last item, so it does not touch the footer */
+.app-frame {
+    padding-bottom: 1.5rem;
+}

@@ -1,11 +1,14 @@
 from django.db import DatabaseError, connection
 from django.http import HttpResponse
-from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
+from utils.decorators import htmx_view
+from utils.htmx import render_page
 
+
+@htmx_view
 def home(request):
-    return render(request, 'home/home.html')
+    return render_page(request, 'home/home.html')
 
 
 @never_cache

@@ -1,0 +1,16 @@
+{% load custom_tags %}
+{% comment %}
+Wraps a page's content (its `app_content` partial). In HTMX page navigations it
+also sends the page title, the header and the footer (out of band) and the toasts.
+{% endcomment %}
+{% if request.htmx %}
+    <title>{% include 'title.html' %}</title>
+    {% include 'app/header.html#full_header' with swap_oob=True %}
+{% endif %}
+<div class="app-frame flex min-h-full flex-col gap-4">
+    {{ slot }}
+</div>
+{% if request.htmx %}
+    {% include 'app/footer.html' with swap_oob=True %}
+    {% include 'toasts.html' %}
+{% endif %}

@@ -1,0 +1,10 @@
+<c-vars url direction="left" />
+{# Goes to `url` as soon as it is swapped in, like <c-link> (sent by utils.htmx.navigate()) #}
+<a class="hidden"
+    hx-get="{{ url }}"
+    hx-target="#app-content"
+    hx-trigger="load once"
+    hx-swap="innerHTML scroll:top"
+    hx-sync="#app-content:replace"
+    hx-push-url="true"
+    data-direction="{{ direction }}"></a>

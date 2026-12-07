@@ -1,0 +1,22 @@
+{% load custom_tags %}
+{# Bottom navigation; items and their order in utils/navigation.py. Sent again by <c-frame> with HTMX. #}
+<footer id="footer" class="border-t border-base-content/10 bg-base-100 pb-[env(safe-area-inset-bottom)]"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
+    <nav class="navbar mx-auto w-full max-w-3xl">
+        <div class="flex flex-1 items-center justify-around">
+            {% footer_items as items %}
+            {% for item in items %}
+                {% if item.active %}
+                    <span class="flex flex-col items-center gap-0.5 text-primary" aria-current="page">
+                        <span class="{{ item.icon }} size-6"></span>
+                        <span class="text-xs">{{ item.label }}</span>
+                    </span>
+                {% else %}
+                    <c-link url="{{ item.url }}" direction="{{ item.direction }}" class="flex flex-col items-center gap-0.5 text-base-content/70">
+                        <span class="{{ item.icon }} size-6"></span>
+                        <span class="text-xs">{{ item.label }}</span>
+                    </c-link>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </nav>
+</footer>
