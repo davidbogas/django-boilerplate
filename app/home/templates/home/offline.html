@@ -1,0 +1,17 @@
+{% extends 'error.html' %}
+{% load i18n %}
+{% comment %}
+Shown by the service worker (home/serviceworker.js) for a page it has no copy of
+when there is no connection. Rendered without the request (home.views.offline_page)
+and stored once: nothing here may depend on the user.
+{% endcomment %}
+{% block body_attrs %} data-offline-page{% endblock %}
+{% block error_title %}{% translate 'No connection' %}{% endblock %}
+{% block icon %}<span class="icon-[solar--cloud-cross-linear] size-20 text-base-content/50"></span>{% endblock %}
+{% block code %}{% translate 'Offline' %}{% endblock %}
+{% block heading %}{% translate 'No connection' %}{% endblock %}
+{% block message %}{% translate "This page isn't saved on this device. Check your connection and try again." %}{% endblock %}
+{% block actions %}
+    <button type="button" class="btn btn-outline btn-primary" onclick="location.reload()">{% translate 'Try again' %}</button>
+    <a class="btn btn-primary" href="{% url 'home:home' %}">{% translate 'Go to the home page' %}</a>
+{% endblock %}

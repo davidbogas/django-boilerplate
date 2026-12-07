@@ -59,7 +59,7 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 ## Project structure
 
 - `app/config/`: settings, URLs, ASGI/WSGI, Celery app, WebSocket routing.
-- `app/home/`: the home page.
+- `app/home/`: the home page and the installable app (manifest, service worker, offline page, `generate_pwa_icons`).
 - `app/users/`: custom `User` model (email as the login field; `username` is generated on save), the account page, the allauth adapter and the email task.
 - `app/ws/`: WebSocket consumers (`/ws/test/` echo demo on the home page).
 - `app/templates/`: base layout (`base.html`), the app shell (`app/`) and Cotton components (`cotton/`).
@@ -90,6 +90,15 @@ The app is a shell (`templates/app/base.html`): header, a scrolling `#app-conten
 - After a successful POST, `navigate(request, url, message=None, direction=..., level=...)`: htmx requests get a `<c-redirect>` (loads the page into `#app-content`, swapped into the hidden `#hx-dummy`) plus a toast; others a redirect plus a Django message. `refuse(message)` rejects an in-place action: 204 and an error toast.
 - The shell's height is `--app-height`, measured in `base.html` (`window.innerHeight`; some WebViews get `100dvh` wrong). Zoom is off like in a native app: viewport meta plus `touch-action: pan-x pan-y` on `html` (iOS ignores `user-scalable=no`).
 - `base.html` puts the CSRF token in `hx-headers` on `<body>`, so htmx POSTs need no `{% csrf_token %}` (forms that also work without htmx still need it).
+
+## Installable app (PWA)
+
+- `settings.PWA` gives the manifest (`/manifest.json`, `home.views.manifest`, in the request's language). `templates/pwa.html` (`{% pwa_meta %}` in `base.html`) links it, adds the home screen metas and registers the service worker.
+- Icons in `static/images/icons/`, written by `python manage.py generate_pwa_icons <square png>` for each size in `PWA['icon_sizes']`: as they are (`any`), maskable (smaller, on the background colour), monochrome (white silhouette, for Android's themed icons) and `apple-touch-icon.png`. The 512 one can be the source of a later run. Files written by the container belong to root: `chown` them as with translations.
+- Service worker: `home/templates/home/serviceworker.js`, rendered at `/serviceworker.js`. Its version is a hash of itself, the offline page and the precached files (`home.views.PRECACHE_STATIC`, what `base.html` loads; a test checks it), so changing any of them replaces the old caches.
+- Static and media files: stale-while-revalidate (network-first in DEBUG). Pages and htmx partials: network-first, storing whole 200 HTML responses, without their toasts, per URL and htmx target. Without a connection it answers with the last copy (scripts.js shows a toast: `X-Served-From-Cache`, or `data-served-from-cache` on a whole page) or the offline page (`home/offline.html`: rendered without the request and stored once, so nothing in it may depend on the user).
+- Never stored: other methods than GET, `/accounts/`, the admin, `/__…`, `/ws/`, `?live=1` and responses with `Cache-Control: no-store`: decorate with `@never_cache` a page that must not stay on the device. Stored pages are dropped on the sign in, sign up and sign out pages and when the session expires.
+- The PWA's views are exempt from onboarding (`OnboardingMiddleware.EXEMPT`): a redirect would break the service worker.
 
 ## Theme
 

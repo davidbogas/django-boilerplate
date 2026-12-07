@@ -94,7 +94,7 @@ window.addEventListener('popstate', (e) => {
   document.getElementById('hx-dummy').append(source);
   htmx.ajax('GET', currentPath(), {
     source, target: '#app-content', swap: `innerHTML transition:${!animated}`,
-  }).finally(() => source.remove());
+  }).catch(() => {}).finally(() => source.remove());  // No connection: htmx:sendError shows a toast
 });
 
 document.body.addEventListener('htmx:afterSwap', (e) => {
@@ -148,6 +148,32 @@ function showPendingToasts(root = document) {
 
 document.addEventListener('DOMContentLoaded', () => showPendingToasts());
 document.body.addEventListener('htmx:afterSettle', (e) => showPendingToasts(e.target));
+
+
+// Offline (see home/templates/home/serviceworker.js) ----------------------------------
+//
+// Without a connection the service worker answers with the last copy of a page, or
+// htmx gets no answer at all. A toast says so, once for requests that fail together.
+
+const offlineTexts = document.getElementById('offline-texts')?.dataset || {};
+let lastOfflineToast = 0;
+
+function showOfflineToast(message) {
+  if (Date.now() - lastOfflineToast < 5000) return;
+  lastOfflineToast = Date.now();
+  showToast({ level: 'warning', message });
+}
+
+// No answer, not even a saved copy
+document.body.addEventListener('htmx:sendError', () => showOfflineToast(offlineTexts.offline));
+
+// A saved copy of a page (htmx, or a whole page marked by the service worker)
+document.body.addEventListener('htmx:afterRequest', (e) => {
+  if (e.detail.xhr?.getResponseHeader('X-Served-From-Cache')) showOfflineToast(offlineTexts.cached);
+});
+document.addEventListener('DOMContentLoaded', () => {
+  if ('servedFromCache' in document.body.dataset) showOfflineToast(offlineTexts.cached);
+});
 
 
 // FlyonUI ----------------------------------------------------------------------------

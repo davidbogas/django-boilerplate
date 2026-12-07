@@ -1,5 +1,7 @@
-{% load static %}
+{% load static i18n %}
 
+{# Texts for the offline toasts in scripts.js #}
+<div hidden id="offline-texts" data-offline="{% translate 'No connection. Check it and try again.' %}" data-cached="{% translate 'No connection: this is the copy saved on this device.' %}"></div>
 <script src="{% static 'js/notyf.min.js' %}"></script>
 <script src="{% static 'js/scripts.js' %}"></script>
 <script src="{% static 'js/flyonui.js' %}"></script>

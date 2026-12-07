@@ -1,13 +1,25 @@
+import json
+import re
+import tempfile
+from io import StringIO
 from pathlib import Path
 from unittest import mock
 
+from django.contrib import messages
+from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.staticfiles import finders
 from django.core.exceptions import PermissionDenied
+from django.core.management import CommandError, call_command
 from django.db import OperationalError
-from django.test import Client, RequestFactory, TestCase
+from django.template.loader import render_to_string
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.views.defaults import permission_denied, server_error
+from PIL import Image, ImageDraw
 
 from config.celery import debug_task
+from home import views
+from users.adapter import ONBOARDING_SESSION_KEY
+from users.models import User
 
 
 class CeleryTaskTests(TestCase):
@@ -124,3 +136,168 @@ class HealthzTests(TestCase):
         with mock.patch('home.views.connection.ensure_connection', side_effect=OperationalError):
             response = self.client.get('/healthz/')
         self.assertEqual(response.status_code, 503)
+
+
+class PWATests(TestCase):
+    def service_worker(self):
+        return self.client.get('/serviceworker.js').content.decode()
+
+    def test_manifest(self):
+        response = self.client.get('/manifest.json')
+        self.assertEqual(response['Content-Type'], 'application/manifest+json')
+        data = response.json()
+        self.assertEqual(data['name'], 'App Name')
+        self.assertEqual(data['lang'], 'en')
+        self.assertEqual(data['categories'], ['productivity'])
+        self.assertNotIn('description', data)  # Empty in settings.PWA
+        self.assertEqual({icon['purpose'] for icon in data['icons']}, {'any', 'maskable', 'monochrome'})
+        self.assertEqual(len(data['icons']), 6)
+        for icon in data['icons']:
+            with self.subTest(icon=icon['src']):
+                path = finders.find(icon['src'].removeprefix('/static/'))
+                self.assertTrue(path, icon['src'])
+                with Image.open(path) as image:
+                    self.assertEqual(f'{image.width}x{image.height}', icon['sizes'])
+
+    def test_every_page_links_the_manifest_and_registers_the_service_worker(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn('<link rel="manifest" href="/manifest.json">', html)
+        self.assertIn('navigator.serviceWorker.register("/serviceworker.js"', html)
+        self.assertIn('/static/images/icons/apple-touch-icon.png', html)
+        self.assertTrue(finders.find('images/icons/apple-touch-icon.png'))
+
+    def test_service_worker(self):
+        response = self.client.get('/serviceworker.js')
+        self.assertEqual(response['Content-Type'], 'application/javascript')
+        self.assertEqual(response['Service-Worker-Allowed'], '/')
+        self.assertEqual(response['Cache-Control'], 'no-cache')
+        body = response.content.decode()
+        self.assertNotIn('{{', body)
+        self.assertNotIn('{%', body)
+        self.assertRegex(body, r"const VERSION = '[0-9a-f]{12}';")
+        self.assertIn("const OFFLINE_URL = '/offline/';", body)
+        self.assertIn("const DEBUG = false;", body)
+        never_cache = re.search(r'const NEVER_CACHE = \[(.*)\];', body).group(1)
+        for path in ('/accounts/', '/admin/', '/__', '/ws/', '/serviceworker.js', '/manifest.json'):
+            self.assertIn(f"'{path}'", never_cache)
+        self.assertIn("const CLEAR_PAGES = ['/accounts/login/', '/accounts/signup/', '/accounts/logout/'];", body)
+
+    def test_precached_files_exist_and_cover_the_offline_page(self):
+        precache = json.loads(re.search(r'const PRECACHE = (\[.*?\]);', self.service_worker()).group(1))
+        for url in precache:
+            with self.subTest(url=url):
+                self.assertTrue(finders.find(url.removeprefix('/static/')), url)
+        # Everything the offline page needs is there (the home screen icon is not needed)
+        offline = self.client.get('/offline/').content.decode()
+        used = set(re.findall(r'"(/static/[^"?]+)', offline)) - {'/static/images/icons/apple-touch-icon.png'}
+        self.assertTrue(used)
+        self.assertLessEqual(used, set(precache))
+
+    def test_version_changes_with_a_precached_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'app.js'
+            with mock.patch.object(views, 'PRECACHE_STATIC', ['app.js']), mock.patch.object(views.finders, 'find', return_value=str(path)):
+                path.write_text('one')
+                first = views.service_worker_version()
+                self.assertEqual(views.service_worker_version(), first)
+                path.write_text('two')
+                self.assertNotEqual(views.service_worker_version(), first)
+
+    @override_settings(DEBUG=True)
+    def test_version_ignores_the_css_timestamp_in_debug(self):
+        # django-tailwind adds ?v=<time> to the CSS link in DEBUG
+        with mock.patch('tailwind.templatetags.tailwind_tags.time.time', return_value=1000):
+            first = views.service_worker_version()
+            self.assertIn('?v=1000', views.offline_page())
+        with mock.patch('tailwind.templatetags.tailwind_tags.time.time', return_value=2000):
+            self.assertEqual(views.service_worker_version(), first)
+
+    def test_stored_pages_lose_their_toasts(self):
+        # The service worker's regular expression matches templates/toasts.html
+        pattern = re.search(r"\.replace\(/(<div hidden data-toasts.*?)/g, ''\)", self.service_worker()).group(1)
+        request = RequestFactory().get('/')
+        request.session = {}
+        request._messages = FallbackStorage(request)
+        messages.success(request, 'Saved "it" <b>')
+        html = render_to_string('toasts.html', {'messages': messages.get_messages(request)})
+        self.assertIn('data-toasts', html)
+        self.assertEqual(re.sub(pattern.replace('\\/', '/'), '', html).strip(), '')
+
+    def test_offline_page_carries_no_user_data(self):
+        user = User.objects.create_user(email='dark@example.com', password='x', name='Dark', theme='dark')
+        self.client.force_login(user)
+        response = self.client.get('/offline/')
+        self.assertContains(response, 'No connection')
+        self.assertContains(response, 'data-offline-page')
+        html = response.content.decode()
+        self.assertIn('<html lang="en">', html)  # Follows the device, not the user's dark theme
+        self.assertIn('"X-CSRFToken": ""', html)
+        self.assertNotIn('dark@example.com', html)
+
+    def test_reachable_while_onboarding(self):
+        user = User.objects.create_user(email='new@example.com', password='x')
+        self.client.force_login(user)
+        session = self.client.session
+        session[ONBOARDING_SESSION_KEY] = True
+        session.save()
+        self.assertEqual(self.client.get('/').status_code, 302)
+        for url in ('/manifest.json', '/serviceworker.js', '/offline/'):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_offline_toasts(self):
+        script = Path(finders.find('js/scripts.js')).read_text()
+        self.assertIn("addEventListener('htmx:sendError'", script)
+        self.assertIn("getResponseHeader('X-Served-From-Cache')", script)
+        self.assertIn('id="offline-texts"', self.client.get('/').content.decode())
+
+
+class GeneratePWAIconsTests(TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        # A dark rounded square (transparent corners) with a light square in the middle
+        self.source = self.folder / 'logo.png'
+        image = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        draw.rounded_rectangle((0, 0, 511, 511), radius=110, fill=(30, 41, 59, 255))
+        draw.rectangle((156, 156, 355, 355), fill=(248, 250, 252, 255))
+        image.save(self.source)
+
+    def generate(self, *args):
+        output = self.folder / 'icons'
+        call_command('generate_pwa_icons', str(self.source), '--output', str(output), *args, stdout=StringIO(), stderr=StringIO())
+        return output
+
+    def test_icons(self):
+        output = self.generate()
+        self.assertEqual(
+            sorted(path.name for path in output.iterdir()),
+            ['apple-touch-icon.png', 'icon-192x192.png', 'icon-512x512.png', 'icon-maskable-192x192.png',
+             'icon-maskable-512x512.png', 'icon-monochrome-192x192.png', 'icon-monochrome-512x512.png'],
+        )
+        with Image.open(output / 'icon-512x512.png') as icon:
+            self.assertEqual(icon.getpixel((0, 0))[3], 0)  # As it is: transparent corners
+        with Image.open(output / 'icon-maskable-512x512.png') as icon:
+            self.assertEqual(icon.getpixel((0, 0)), (30, 41, 59, 255))  # Corners filled with the background
+            self.assertEqual(icon.getpixel((256, 256)), (248, 250, 252, 255))
+            # Smaller: the light square ends further from the edge
+            self.assertEqual(icon.getpixel((160, 256)), (30, 41, 59, 255))
+        with Image.open(output / 'icon-monochrome-512x512.png') as icon:
+            self.assertEqual(icon.getpixel((0, 0))[3], 0)
+            self.assertEqual(icon.getpixel((100, 100))[3], 0)  # The background is not part of the shape
+            self.assertEqual(icon.getpixel((256, 256)), (255, 255, 255, 255))
+        with Image.open(output / 'apple-touch-icon.png') as icon:
+            self.assertEqual((icon.mode, icon.size), ('RGB', (180, 180)))
+            self.assertEqual(icon.getpixel((0, 0)), (30, 41, 59))
+
+    def test_background_can_be_given(self):
+        output = self.generate('--background', '#ff0000')
+        with Image.open(output / 'icon-maskable-192x192.png') as icon:
+            self.assertEqual(icon.getpixel((0, 0)), (255, 0, 0, 255))
+
+    def test_rejects_images_that_are_not_square(self):
+        Image.new('RGBA', (512, 300), (30, 41, 59, 255)).save(self.source)
+        with self.assertRaisesMessage(CommandError, 'square'):
+            self.generate()

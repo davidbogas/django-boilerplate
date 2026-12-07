@@ -26,6 +26,12 @@ def theme_meta(context):
     return {'theme': user_theme(context), 'colors': settings.THEME_COLORS}
 
 
+@register.inclusion_tag('pwa.html')
+def pwa_meta():
+    """Manifest, home screen metas and service worker (templates/pwa.html)."""
+    return {'pwa': settings.PWA}
+
+
 @register.simple_tag(takes_context=True)
 def user_theme(context):
     """The signed-in user's theme (light, dark), or 'system' to follow the device."""

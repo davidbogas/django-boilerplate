@@ -41,6 +41,27 @@ SITE_NAME = 'App Name'
 # Page background (base-100) of each FlyonUI theme, for the browser's bars (theme-color)
 THEME_COLORS = {'light': '#ffffff', 'dark': '#332e3c'}
 
+# Installable app (PWA): manifest from home.views.manifest, service worker from
+# home/templates/home/serviceworker.js. The icons are in static/images/icons/, made
+# with: python manage.py generate_pwa_icons <square png>
+PWA = {
+    'name': SITE_NAME,
+    'short_name': SITE_NAME,
+    # One sentence for install dialogs and app stores (gettext_lazy to translate it)
+    'description': '',
+    'start_url': '/',
+    'scope': '/',
+    'display': 'standalone',
+    'orientation': 'any',
+    # Splash screen and title bar until the page sets its own theme-color
+    'background_color': THEME_COLORS['light'],
+    'theme_color': THEME_COLORS['light'],
+    # Hint for stores and launchers that group apps (most ignore it)
+    'categories': ['productivity'],
+    # Browsers need 192 and 512; emails use the 192 one as their logo
+    'icon_sizes': [192, 512],
+}
+
 
 # Application definition
 

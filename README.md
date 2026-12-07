@@ -13,6 +13,7 @@ My personal and very opinionated Django boilerplate for quickly starting project
 - Image uploads shrunk and compressed on save (Pillow), private files served by permission-checking views
 - [Celery](https://github.com/celery/celery) with [Redis](https://redis.io/) for background tasks (periodic tasks in `CELERY_BEAT_SCHEDULE`)
 - [Django Channels](https://channels.readthedocs.io/) for WebSockets
+- Installable app (PWA): manifest, icons made from one PNG, and a service worker that keeps the pages seen for when there is no connection
 - [PostgreSQL](https://www.postgresql.org/) database
 - Full Docker development environment with devcontainer support
 
@@ -120,6 +121,17 @@ The project includes a Makefile with useful commands:
 | `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT` | STARTTLS (default, port 587) or implicit TLS (port 465, with `EMAIL_USE_TLS=False`); timeout 10 s |
 | `DEFAULT_FROM_EMAIL`, `SERVER_EMAIL` | Sender of the emails; default `SITE_NAME <noreply@localhost>` |
 
+## App name and icons
+
+The name is `SITE_NAME` in `app/config/settings.py`, and the installable app's details (description, colours, categories…) are in `PWA` there. The icon is `app/static/images/favicon.svg`; for the other icons, export it as a square PNG of at least 512 px into `app/` and run:
+
+```bash
+docker exec -w /app/app app_web python manage.py generate_pwa_icons logo.png
+docker exec app_web chown -R 1000:1000 /app/app/static/images/icons
+```
+
+It writes the icons for browsers and home screens (Android's maskable and themed ones, and Apple's) to `app/static/images/icons/`. The maintenance page (`compose/nginx/errors/maintenance.html`) has its own copy of the name and logo.
+
 ## Production Deployment
 
 ### 1. Build production containers
@@ -159,7 +171,7 @@ To try the production stack on your machine first, run `make prod-local` (http:/
 ```
 ├── app/                   # Django application
 │   ├── config/            # Django settings and configuration
-│   ├── home/              # Home page
+│   ├── home/              # Home page, installable app (manifest, service worker, offline page)
 │   ├── users/             # Custom user model, account page, allauth adapter
 │   ├── utils/             # Shared helpers (htmx responses, navigation…)
 │   ├── ws/                # WebSocket consumers

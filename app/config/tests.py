@@ -11,6 +11,8 @@ from django.conf import settings
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 
+from home import views as home_views
+
 APP_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -74,6 +76,9 @@ class ManifestStaticFilesTests(TestCase):
                 call_command('collectstatic', interactive=False, verbosity=0)
                 manifest = json.loads((Path(static_root) / 'staticfiles.json').read_text())['paths']
                 response = self.client.get('/')
+                self.addCleanup(home_views.cached_service_worker_version.cache_clear)
+                service_worker = self.client.get('/serviceworker.js').content.decode()
+                pwa_manifest = self.client.get('/manifest.json').json()
             # url() inside the CSS points to hashed names too (the font)
             css = (Path(static_root) / manifest['css/dist/styles.css']).read_text()
             self.assertRegex(css, r'url\("\.\./\.\./fonts/inter-latin-wght-normal\.[0-9a-f]{12}\.woff2"\)')
@@ -83,6 +88,13 @@ class ManifestStaticFilesTests(TestCase):
         self.assertRegex(html, r'/static/images/favicon\.[0-9a-f]{12}\.svg')
         self.assertRegex(html, r'/static/fonts/inter-latin-wght-normal\.[0-9a-f]{12}\.woff2')
         self.assertIsNone(re.search(r'/static/[^"]*?(?<!\.[0-9a-f]{12})\.(js|css|svg|woff2|png)"', html))
+        # The PWA: precached files and icons
+        hashed = {f'/static/{name}' for name in manifest.values()}
+        precache = json.loads(re.search(r'const PRECACHE = (\[.*?\]);', service_worker).group(1))
+        self.assertTrue(precache)
+        self.assertLessEqual(set(precache), hashed)
+        icons = {icon['src'] for icon in pwa_manifest['icons']}
+        self.assertLessEqual(icons, hashed)
 
 
 class VendoredScriptsTests(SimpleTestCase):

@@ -12,7 +12,7 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
-from django.urls import path
+from django.urls import include, path
 from django.utils import translation
 from django_htmx.middleware import HtmxDetails
 
@@ -28,7 +28,8 @@ def page_with_messages(request):
     return render(request, 'base.html')
 
 
-urlpatterns = [path('messages/', page_with_messages)]
+# base.html links the PWA's files (home.urls)
+urlpatterns = [path('messages/', page_with_messages), path('', include('home.urls'))]
 
 # A page with the partials render_page() looks for (no app shell, no Cotton)
 PAGE_TEMPLATES = [{

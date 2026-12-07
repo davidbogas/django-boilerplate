@@ -1,0 +1,12 @@
+{% load static %}
+{# Installable app: manifest (home.views.manifest) and service worker (home/serviceworker.js) #}
+<link rel="manifest" href="{% url 'home:manifest' %}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ pwa.short_name }}">
+<link rel="apple-touch-icon" href="{% static 'images/icons/apple-touch-icon.png' %}">
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register("{% url 'home:service_worker' %}", { scope: '/' }));
+    }
+</script>
