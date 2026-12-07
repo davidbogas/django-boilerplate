@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import translation
 
 from .models import Notification
+from .services import unread_count
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +60,7 @@ def send_notification_push(notification_id):
         'body': notification.body,
         'url': notification.url or '/',
         'tag': f'notification-{notification.pk}',
+        'unread': unread_count(notification.recipient),  # For the app's icon
     })
     for subscription in notification.recipient.push_subscriptions.all():
         try:

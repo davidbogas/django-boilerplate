@@ -133,8 +133,23 @@ class DeliveryTaskTests(TestCase):
             send_notification_push(self.notification.pk)
         self.assertEqual(webpush.call_count, 2)
         payload = json.loads(webpush.call_args_list[0].kwargs['data'])
-        self.assertEqual(payload, {'title': 'Ben replied to you', 'body': 'See you there', 'url': '/posts/1/', 'tag': f'notification-{self.notification.pk}'})
+        self.assertEqual(payload, {'title': 'Ben replied to you', 'body': 'See you there', 'url': '/posts/1/', 'tag': f'notification-{self.notification.pk}', 'unread': 1})
         self.assertEqual(list(PushSubscription.objects.all()), [alive])
+
+
+class AppBadgeTests(TestCase):
+    """scripts.js sets the app icon's count from the bell, and clears it on pages of nobody signed in."""
+
+    def test_signed_out_pages_are_marked(self):
+        response = self.client.get(reverse('account_login'))
+        self.assertContains(response, ' data-signed-out ')
+        self.assertNotContains(response, 'id="notification-badge"')
+
+    def test_signed_in_pages_have_the_bell(self):
+        self.client.force_login(User.objects.create_user(email='ana@example.com', password='x', name='Ana'))
+        response = self.client.get(reverse('home:home'))
+        self.assertNotContains(response, 'data-signed-out')
+        self.assertContains(response, 'id="notification-badge"')
 
 
 class ViewsTests(SampleTypeMixin, TestCase):

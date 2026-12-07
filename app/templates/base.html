@@ -42,7 +42,7 @@ all of it first (e.g. allauth/layouts/manage.html sets the page title).
         {% endblock head %}
     </head>
     {# Every htmx request carries the CSRF token (inherited by every element: htmx 4 inherits nothing by default) #}
-    <body{% block body_attrs %}{% endblock body_attrs %} hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    <body{% block body_attrs %}{% endblock body_attrs %}{% if request and not request.user.is_authenticated %} data-signed-out{% endif %} hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>
         {% block body %}
             {% block content %}
             {% endblock content %}

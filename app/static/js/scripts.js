@@ -198,9 +198,35 @@ document.addEventListener('live:notification', (e) => {
     badge.textContent = e.detail.unread || '';
     badge.classList.toggle('hidden', !e.detail.unread);
   }
+  syncAppBadge();
   showToast({ level: 'info', message: e.detail.title });
   refreshLiveRegions('notifications');
 });
+
+// The installed app's icon shows the unread count too (Badging API: Chrome and Edge on
+// desktop, iOS 16.4+ home screen apps, Safari web apps on macOS; Android shows a dot at
+// most). The bell is the source, on every page and every update: the header comes with
+// each page swap, and the list, which marks them read, sends it without a count. Pages
+// of nobody signed in (data-signed-out) clear it; pages without a bell or a request
+// (the welcome step, 500) leave it. With the app closed, the service worker sets it
+// on each push.
+
+let appBadge = null;  // The count last set from this page
+
+function syncAppBadge() {
+  if (!('setAppBadge' in navigator)) return;
+  const bell = document.getElementById('notification-badge');
+  let count;
+  if (bell) count = parseInt(bell.textContent, 10) || 0;
+  else if ('signedOut' in document.body.dataset) count = 0;
+  else return;
+  if (count === appBadge) return;  // A swap settles once per out-of-band element
+  appBadge = count;
+  (count ? navigator.setAppBadge(count) : navigator.clearAppBadge()).catch(() => {});
+}
+
+document.addEventListener('DOMContentLoaded', syncAppBadge);
+document.addEventListener('htmx:after:settle', syncAppBadge);
 
 // Push on this device: the settings page (#push-settings) and the invitation card
 // (<c-push-prompt>). Browsers ask for permission only after a click.

@@ -181,13 +181,19 @@ self.addEventListener('push', (event) => {
     } catch (error) {
         data = { title: event.data.text() };
     }
-    event.waitUntil(self.registration.showNotification(data.title || '{{ site_name|escapejs }}', {
+    const shown = self.registration.showNotification(data.title || '{{ site_name|escapejs }}', {
         body: data.body || '',
         tag: data.tag,
         icon: '{{ icon_url }}',
         badge: '{{ badge_url }}',  // Android shows its shape in the status bar
         data: { url: data.url || '/' },
-    }));
+    });
+    // The unread count on the app's icon, also while the app is closed (scripts.js keeps it while open)
+    let badge = Promise.resolve();
+    if (Number.isInteger(data.unread) && 'setAppBadge' in self.navigator) {
+        badge = (data.unread ? self.navigator.setAppBadge(data.unread) : self.navigator.clearAppBadge()).catch(() => {});
+    }
+    event.waitUntil(Promise.all([shown, badge]));
 });
 
 // Opens the notification's page in a window of the app, or in a new one
