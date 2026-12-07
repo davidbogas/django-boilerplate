@@ -50,6 +50,7 @@ Edit the `.env` file and adjust the variables as needed for your environment (se
 1. Open the project in VSCode or Cursor
 2. When prompted, click "Reopen in Container" or use `Ctrl+Shift+P` → "Dev Containers: Reopen in Container"
 3. The editor will automatically build and start the development environment
+4. The devcontainer runs its own Docker (`make up` inside it) and has headless Chromium (`chromium`, and [Playwright](https://playwright.dev/python/) for Python) to check pages in a real browser
 
 ### 4. Development with Make commands
 

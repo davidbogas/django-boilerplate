@@ -18,6 +18,8 @@ docker exec -w /app/app app_web python manage.py test        # whole suite
 docker exec -w /app/app app_web python manage.py makemigrations
 ```
 
+Work from the devcontainer (`.devcontainer/`): it has its own Docker, where `make up` runs the stack, and headless Chromium for checking pages in a real browser: Playwright for Python (`from playwright.sync_api import sync_playwright`) or `chromium --headless`, against http://localhost:8000. Neither is in the app's requirements.
+
 The Celery worker does not reload code: after adding or changing a task, `docker restart app_celery app_celery_beat`.
 
 Tests use a locmem cache, an in-memory channel layer, eager Celery and no allauth rate limits (see the `TESTING` block at the end of `config/settings.py`).
