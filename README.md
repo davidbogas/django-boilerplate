@@ -134,6 +134,7 @@ The project includes a Makefile with useful commands:
 | `EMAIL_BACKEND` | Default: the console (emails appear in the `celery` container's logs). `django.core.mail.backends.smtp.EmailBackend` to send them. "Send emails" in the site configuration (admin) can stop sending them without a deploy |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP server (port 587 by default) |
 | `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT` | STARTTLS (default, port 587) or implicit TLS (port 465, with `EMAIL_USE_TLS=False`); timeout 10 s |
+| `ADMINS` | Comma-separated addresses that get an email for each server error (500s, failed Celery tasks) with the traceback, when `DEBUG` is off. Sent from `SERVER_EMAIL`, so `EMAIL_BACKEND` must send real emails |
 | `DEFAULT_FROM_EMAIL`, `SERVER_EMAIL` | Sender of the emails; default `SITE_NAME <noreply@localhost>` |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push; off while the keys are empty. Make them with `docker exec -w /app/app app_web python manage.py generate_vapid_keys` and keep the private one secret. The subject is a `mailto:` or `https:` contact for the push services |
 

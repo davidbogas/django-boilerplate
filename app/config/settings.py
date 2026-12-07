@@ -269,6 +269,9 @@ EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=bool)  # Implicit TL
 EMAIL_TIMEOUT = config('EMAIL_TIMEOUT', default=10, cast=int)
 DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default=f'{SITE_NAME} <noreply@localhost>')
 SERVER_EMAIL = config('SERVER_EMAIL', default=DEFAULT_FROM_EMAIL)
+# Who gets an email for each server error (500s, and failed Celery tasks: config/celery.py), with DEBUG off. Comma-separated
+ADMINS = config('ADMINS', default='', cast=Csv())
+EMAIL_SUBJECT_PREFIX = f'[{SITE_NAME}] '
 
 # Internationalization
 
@@ -392,12 +395,22 @@ LOGGING = {
     'formatters': {
         'simple': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'},
     },
+    'filters': {
+        'require_debug_false': {'()': 'django.utils.log.RequireDebugFalse'},
+    },
     'handlers': {
         'console': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+        # Errors to ADMINS: with the traceback, and the request for those of a view
+        'mail_admins': {
+            'class': 'django.utils.log.AdminEmailHandler',
+            'level': 'ERROR',
+            'filters': ['require_debug_false'],
+        },
     },
     'root': {'handlers': ['console'], 'level': LOG_LEVEL},
     'loggers': {
-        'django': {'handlers': ['console'], 'level': LOG_LEVEL, 'propagate': False},
+        # Unhandled exceptions in views (django.request) and suspicious requests (django.security)
+        'django': {'handlers': ['console', 'mail_admins'], 'level': LOG_LEVEL, 'propagate': False},
     },
 }
 
@@ -408,6 +421,7 @@ if TESTING:
     CELERY_TASK_ALWAYS_EAGER = True
     STORAGES['staticfiles']['BACKEND'] = 'django.contrib.staticfiles.storage.StaticFilesStorage'  # No manifest needed
     LOGGING['root']['level'] = LOGGING['loggers']['django']['level'] = 'ERROR'  # No 404/403 warnings
+    ADMINS = []  # Tests that make errors on purpose send no emails
     # allauth's rate limits live in the cache, which lasts the whole run: tests that sign
     # up the same address would be limited (a test about them can turn them on)
     ACCOUNT_RATE_LIMITS = False
