@@ -94,6 +94,7 @@ INSTALLED_APPS = [
     'ws',
     'users',
     'notifications',
+    'siteconfig',
     'theme',
     # Third party apps
     'tailwind',
@@ -101,6 +102,7 @@ INSTALLED_APPS = [
     'django_htmx',
     'allauth',
     'allauth.account',
+    'solo',
 ]
 
 MIDDLEWARE = [
@@ -116,6 +118,7 @@ MIDDLEWARE = [
     'utils.middleware.HtmxLoginRedirectMiddleware',
     'allauth.account.middleware.AccountMiddleware',
     'users.middleware.UserLanguageMiddleware',  # Or the one chosen in the account
+    'siteconfig.middleware.MaintenanceModeMiddleware',
     'users.middleware.OnboardingMiddleware',
     'simple_history.middleware.HistoryRequestMiddleware',
 ]
@@ -138,6 +141,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'notifications.context_processors.notifications',
+                'siteconfig.context_processors.site_config',
             ],
             'libraries': {
                 'custom_tags': 'templatetags.custom_tags',
@@ -176,6 +180,9 @@ CACHES = {
         'LOCATION': f'{REDIS_URL}/1',
     }
 }
+
+# SiteConfiguration.get_solo() (siteconfig app) is read from the cache; saving it updates the cache
+SOLO_CACHE = 'default'
 
 # Password validation
 
@@ -224,7 +231,9 @@ ACCOUNT_DEFAULT_HTTP_PROTOCOL = urlsplit(SITE_URL).scheme or 'http'
 
 # Email (printed to the console unless an SMTP backend is configured)
 
-EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
+# The env's EMAIL_BACKEND sends them, unless "Send emails" is off in the site configuration
+EMAIL_BACKEND = 'siteconfig.mail.SiteEmailBackend'
+REAL_EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
 EMAIL_HOST = config('EMAIL_HOST', default='localhost')
 EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
 EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
@@ -378,3 +387,5 @@ if TESTING:
     # allauth's rate limits live in the cache, which lasts the whole run: tests that sign
     # up the same address would be limited (a test about them can turn them on)
     ACCOUNT_RATE_LIMITS = False
+    # The cache would keep the site configuration of a test whose database changes were rolled back
+    SOLO_CACHE = None

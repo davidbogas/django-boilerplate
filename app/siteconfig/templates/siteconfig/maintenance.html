@@ -1,0 +1,11 @@
+{% extends 'error.html' %}
+{% load i18n %}
+{# siteconfig.middleware.MaintenanceModeMiddleware, while the site configuration says so #}
+{% block error_title %}{% translate 'Down for maintenance' %}{% endblock %}
+{% block icon %}<span class="icon-[solar--settings-minimalistic-linear] size-20 text-base-content/50"></span>{% endblock %}
+{% block code %}503{% endblock %}
+{% block heading %}{% translate 'Down for maintenance' %}{% endblock %}
+{% block message %}{% if message %}{{ message|linebreaksbr }}{% else %}{% translate "We're making some improvements. Try again in a few minutes." %}{% endif %}{% endblock %}
+{% block actions %}
+    <button type="button" class="btn btn-primary" onclick="location.reload()">{% translate 'Try again' %}</button>
+{% endblock %}

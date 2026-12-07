@@ -48,6 +48,12 @@ SIGNUP_SILENCED_MESSAGES = {'account/messages/email_confirmation_sent.txt'}
 
 
 class AccountAdapter(DefaultAccountAdapter):
+    def is_open_for_signup(self, request):
+        """Closed from the admin (site configuration): allauth shows its "Sign up closed" page."""
+        from siteconfig.models import SiteConfiguration
+
+        return SiteConfiguration.get_solo().signups_open
+
     def save_user(self, request, user, form, commit=True):
         user = super().save_user(request, user, form, commit)
         request.just_signed_up = True

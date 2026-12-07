@@ -36,6 +36,14 @@ When nginx cannot reach the app it shows `compose/nginx/errors/maintenance.html`
 
 Settings read the environment (and `.env`) with python-decouple; every variable is listed in README.md. Lists such as `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` are comma-separated. `ON_PRODUCTION=True` turns on secure cookies and trusts `X-Forwarded-Proto` (nginx sets it); SSL redirect and HSTS are opt-in. `SITE_URL` is the public URL for links built without a request (Celery).
 
+## Site configuration
+
+`siteconfig.models.SiteConfiguration` (django-solo) holds what staff change in the admin while the site runs: `SiteConfiguration.get_solo()`, cached in Redis (`SOLO_CACHE`; saving updates it; off in tests), `site_config` in templates. Fixed settings (the site's name, keys, servers) stay in `settings.py`. Add a field there for any new switch of this kind.
+
+- Maintenance mode (`siteconfig.middleware.MaintenanceModeMiddleware`): everyone but staff gets `siteconfig/maintenance.html` (503, with the optional message); the admin, signing in and out, `/healthz/` and the PWA's files stay reachable (`EXEMPT`). Staff see a notice in the header. This is for a site that runs; nginx's maintenance page is for one that does not answer.
+- Sign-ups open: `AccountAdapter.is_open_for_signup()`; when closed allauth shows its "Sign up closed" page.
+- Send emails: `EMAIL_BACKEND` is `siteconfig.mail.SiteEmailBackend`, which sends with `REAL_EMAIL_BACKEND` (the env's `EMAIL_BACKEND`) or only prints them to the console.
+
 ## Static files
 
 With `DEBUG` off, static files use `ManifestStaticFilesStorage`: `collectstatic` adds a content hash to each name, and nginx serves `/static/` as immutable for a year. Always link static files with `{% static %}` / `static()`, never a hard-coded `/static/...` path; a reference to a missing file raises an error (a test runs `collectstatic` with the manifest storage). Development and tests use plain names. The favicon is `static/images/favicon.svg`.
@@ -64,6 +72,7 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 - `app/home/`: the home page and the installable app (manifest, service worker, offline page, `generate_pwa_icons`).
 - `app/users/`: custom `User` model (email as the login field; `username` is generated on save), the account page, the allauth adapter and the email task.
 - `app/ws/`: WebSocket consumers (live updates at `/ws/updates/`, `/ws/test/` echo demo on the home page) and `realtime.py`.
+- `app/siteconfig/`: the site configuration singleton (maintenance mode, sign-ups, emails).
 - `app/notifications/`: notifications (types, `notify()`, list, settings, email and Web Push).
 - `app/templates/`: base layout (`base.html`), the app shell (`app/`) and Cotton components (`cotton/`).
 - `app/utils/`: shared helpers: htmx responses (`htmx.py`), view decorators, the footer navigation (`navigation.py`), `safe_url()` and `safe_referer()` (`urls.py`), images, files and storage.

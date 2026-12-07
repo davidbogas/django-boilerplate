@@ -13,6 +13,7 @@ My personal and very opinionated Django boilerplate for quickly starting project
 - Image uploads shrunk and compressed on save (Pillow), private files served by permission-checking views
 - [Celery](https://github.com/celery/celery) with [Redis](https://redis.io/) for background tasks (periodic tasks in `CELERY_BEAT_SCHEDULE`)
 - [Django Channels](https://channels.readthedocs.io/) for WebSockets: pages refresh the regions that a change affects, live
+- Site configuration in the admin ([django-solo](https://github.com/lazybird/django-solo)): maintenance mode, sign-ups open or closed, emails sent or only logged
 - Notifications: in-app list with a live bell, email and Web Push, per-user settings
 - Installable app (PWA): manifest, icons made from one PNG, and a service worker that keeps the pages seen for when there is no connection
 - [PostgreSQL](https://www.postgresql.org/) database
@@ -117,7 +118,7 @@ The project includes a Makefile with useful commands:
 | `REDIS_URL` | Default `redis://redis:6379` (the Compose service). Celery uses database 0, the cache 1 and Channels 2 |
 | `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Default to database 0 of `REDIS_URL` |
 | `ACCOUNT_EMAIL_VERIFICATION` | `none`, `optional` (default) or `mandatory` (no sign in until the address is confirmed) |
-| `EMAIL_BACKEND` | Default: the console (emails appear in the `celery` container's logs). `django.core.mail.backends.smtp.EmailBackend` to send them |
+| `EMAIL_BACKEND` | Default: the console (emails appear in the `celery` container's logs). `django.core.mail.backends.smtp.EmailBackend` to send them. "Send emails" in the site configuration (admin) can stop sending them without a deploy |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP server (port 587 by default) |
 | `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT` | STARTTLS (default, port 587) or implicit TLS (port 465, with `EMAIL_USE_TLS=False`); timeout 10 s |
 | `DEFAULT_FROM_EMAIL`, `SERVER_EMAIL` | Sender of the emails; default `SITE_NAME <noreply@localhost>` |
@@ -175,6 +176,7 @@ To try the production stack on your machine first, run `make prod-local` (http:/
 │   ├── config/            # Django settings and configuration
 │   ├── home/              # Home page, installable app (manifest, service worker, offline page)
 │   ├── users/             # Custom user model, account page, allauth adapter
+│   ├── siteconfig/        # Site configuration (admin): maintenance mode, sign-ups, emails
 │   ├── notifications/     # Notifications: list, settings, email and Web Push
 │   ├── utils/             # Shared helpers (htmx responses, navigation…)
 │   ├── ws/                # WebSocket consumers
