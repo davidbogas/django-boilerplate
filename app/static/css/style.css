@@ -73,6 +73,22 @@ html[data-nav-direction="right"]::view-transition-old(app-content) { animation-n
 @keyframes page-out-to-left { to { transform: translateX(-25%); opacity: 0; } }
 @keyframes page-out-to-right { to { transform: translateX(25%); opacity: 0; } }
 
+/* Wide screens (the dashboard layout, with the side menu): a short cross-fade instead,
+   whichever the direction. Same width as the "lg" of the app shell above. */
+@media (width >= 64rem) {
+    html[data-nav-direction]::view-transition-old(app-content),
+    html[data-nav-direction]::view-transition-new(app-content) {
+        animation-duration: 200ms;
+        animation-timing-function: ease;
+    }
+
+    html[data-nav-direction]::view-transition-new(app-content) { animation-name: page-fade-in; }
+    html[data-nav-direction]::view-transition-old(app-content) { animation-name: page-fade-out; }
+}
+
+@keyframes page-fade-in { from { opacity: 0; } }
+@keyframes page-fade-out { to { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*),
     ::view-transition-old(*),
