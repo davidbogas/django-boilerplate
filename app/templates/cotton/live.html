@@ -12,6 +12,6 @@ Other attributes (class, id…) pass through.
 {% endcomment %}
 <div data-live data-live-topics="{{ topics }}"
      hx-get="{% if url %}{{ url }}?live=1{% else %}{{ request.path }}{% querystring live=1 %}{% endif %}"
-     hx-trigger="live-refresh" hx-swap="outerHTML" hx-disinherit="*" {{ attrs }}>
+     hx-trigger="live-refresh" hx-swap="outerHTML" {{ attrs }}>
     {{ slot }}
 </div>

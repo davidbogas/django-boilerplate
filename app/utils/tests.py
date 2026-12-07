@@ -118,7 +118,7 @@ class RenderPageTests(SimpleTestCase):
 
     def test_target_id(self):
         self.assertEqual(htmx_target_id(make_request(htmx=True, target='div#app-content')), 'app-content')
-        self.assertEqual(htmx_target_id(make_request(htmx=True, target='app-content')), 'app-content')
+        self.assertIsNone(htmx_target_id(make_request(htmx=True, target='body')))  # No id
         self.assertIsNone(htmx_target_id(make_request(htmx=True)))
         self.assertIsNone(htmx_target_id(make_request(target='div#app-content')))  # Not htmx
 
@@ -233,6 +233,29 @@ class HeaderTests(SimpleTestCase):
         self.assertIn('Detail', html)
         # <c-link> passes on attributes it does not declare
         self.assertIn('aria-label="Back"', html)
+
+
+class LinkComponentTests(SimpleTestCase):
+    """templates/cotton/link.html"""
+
+    def render(self, path):
+        from django.template import RequestContext, Template
+        from django_cotton.compiler_regex import CottonCompiler
+
+        template = Template(CottonCompiler().process('<c-link url="/account/" class="flex" aria-label="Account">Me</c-link>'))
+        return template.render(RequestContext(make_request(path)))
+
+    def test_link_to_another_page(self):
+        html = self.render('/')
+        self.assertIn('href="/account/"', html)
+        self.assertIn('hx-get="/account/"', html)
+
+    def test_link_to_the_page_shown_leads_nowhere(self):
+        html = self.render('/account/')
+        self.assertIn('aria-current="page"', html)
+        self.assertIn('aria-label="Account"', html)
+        self.assertNotIn('href', html)
+        self.assertNotIn('hx-get', html)
 
 
 class InputComponentTests(SimpleTestCase):

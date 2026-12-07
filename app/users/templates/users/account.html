@@ -11,7 +11,7 @@
                 <div class="flex min-w-0 flex-col gap-2">
                     <p class="text-sm break-all text-base-content/70">{{ request.user.email }}</p>
                     {# Sent as soon as a file is chosen; the answer replaces this section #}
-                    <form hx-post="{% url 'users:avatar' %}" hx-encoding="multipart/form-data" hx-trigger="change"
+                    <form hx-post="{% url 'users:avatar' %}" hx-encoding:inherited="multipart/form-data" hx-trigger="change"
                         hx-target="#avatar" hx-swap="outerHTML" class="flex flex-wrap items-center gap-2">
                         <label class="btn btn-soft btn-primary btn-sm">
                             <span class="icon-[solar--camera-linear] size-4"></span>

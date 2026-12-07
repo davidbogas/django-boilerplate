@@ -2,8 +2,12 @@
 {% comment %}
 Link to a page of the app: loads its `app_content` into #app-content and pushes
 the URL. `direction` (left/right) is the way the page slides. Other attributes
-(aria-label, title, id…) are passed on.
+(aria-label, title, id…) are passed on. A link to the page already shown leads
+nowhere (aria-current="page"): it would only load the same page again.
 {% endcomment %}
+{% if url == request.path %}
+<a class="{{ class }}" aria-current="page" {{ attrs }}>{{ slot }}</a>
+{% else %}
 <a href="{{ url }}" class="{{ class }}"
     hx-get="{{ url }}"
     hx-target="#app-content"
@@ -11,3 +15,4 @@ the URL. `direction` (left/right) is the way the page slides. Other attributes
     hx-sync="#app-content:replace"
     hx-push-url="true"
     data-direction="{{ direction }}" {{ attrs }}>{{ slot }}</a>
+{% endif %}

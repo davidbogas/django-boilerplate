@@ -64,7 +64,7 @@ class HomeTests(TestCase):
         self.assertContains(response, 'id="footer"')
         self.assertContains(response, '<title>App Name</title>', html=False)
         # Every htmx request carries the CSRF token
-        self.assertContains(response, 'hx-headers=\'{"X-CSRFToken": "')
+        self.assertContains(response, 'hx-headers:inherited=\'{"X-CSRFToken": "')
         self.assertIn('HX-Request', response['Vary'])
 
     def test_shell_height_is_measured_and_zoom_is_off(self):
@@ -78,9 +78,12 @@ class HomeTests(TestCase):
         self.assertContains(response, 'id="confirm-modal"')
         self.assertContains(response, 'data-default="Are you sure?"')
 
-    def test_htmx_history_is_off(self):
-        # scripts.js keeps its own history (pages are swapped back from the server's HTML)
-        self.assertContains(self.client.get('/'), '"historyEnabled": false')
+    def test_error_responses_are_not_swapped(self):
+        # scripts.js loads a page that fails as a whole page, to show the error page
+        self.assertContains(self.client.get('/'), '"noSwap": [204, 304, "4xx", "5xx"]')
+
+    def test_the_shell_is_what_htmx_swaps_on_back_and_forward(self):
+        self.assertContains(self.client.get('/'), '<div id="app-shell" class="contents" hx-history-elt>')
 
     def test_page_navigation_sends_the_content_with_header_and_footer_out_of_band(self):
         response = self.client.get('/', headers={'HX-Request': 'true', 'HX-Target': 'div#app-content'})
@@ -128,7 +131,7 @@ class ErrorPagesTests(TestCase):
     def test_failed_page_navigations_reload_as_a_whole_page(self):
         # htmx does not swap error responses: scripts.js loads the page instead
         script = Path(finders.find('js/scripts.js')).read_text()
-        self.assertIn("addEventListener('htmx:responseError'", script)
+        self.assertIn("addEventListener('htmx:response:error'", script)
 
 
 class HealthzTests(TestCase):
@@ -254,8 +257,8 @@ class PWATests(TestCase):
 
     def test_offline_toasts(self):
         script = Path(finders.find('js/scripts.js')).read_text()
-        self.assertIn("addEventListener('htmx:sendError'", script)
-        self.assertIn("getResponseHeader('X-Served-From-Cache')", script)
+        self.assertIn("addEventListener('htmx:error'", script)
+        self.assertIn("headers.get('X-Served-From-Cache')", script)
         self.assertIn('id="offline-texts"', self.client.get('/').content.decode())
 
 

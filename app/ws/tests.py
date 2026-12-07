@@ -29,9 +29,13 @@ async def echo(text):
 
 class TestConsumerTests(SimpleTestCase):
     def test_connects_and_echoes_the_message(self):
-        connected, status, reply = async_to_sync(echo)(json.dumps({'message': 'Hello'}))
+        # As hx-ws:send sends the form
+        connected, status, reply = async_to_sync(echo)(json.dumps({'message': 'Hello', 'headers': {'HX-Request': 'true'}}))
         self.assertTrue(connected)
+        # Both out of band: hx-ws swaps only those (nothing replaces the connection's element)
+        self.assertIn('<div id="status" hx-swap-oob="true">', status)
         self.assertIn('WebSocket connection established', status)
+        self.assertIn('<div id="messages" hx-swap-oob="beforeend">', reply)
         self.assertIn('<div class="chat-bubble">Hello</div>', reply)
 
     def test_echoed_text_is_escaped(self):
@@ -119,7 +123,7 @@ class LiveRegionTests(TestCase):
         html = self.render('<c-live topics="account items" id="box">Hi</c-live>', '/list/?page=2')
         self.assertIn('data-live data-live-topics="account items"', html)
         self.assertIn('hx-get="/list/?page=2&amp;live=1"', html)
-        self.assertIn('hx-trigger="live-refresh" hx-swap="outerHTML" hx-disinherit="*"', html)
+        self.assertIn('hx-trigger="live-refresh" hx-swap="outerHTML"', html)
         self.assertIn('id="box"', html)
         self.assertIn('Hi', html)
         self.assertIn('hx-get="/list/?live=1"', self.render('<c-live url="/list/">Hi</c-live>', '/list/item/'))
@@ -142,7 +146,6 @@ class LiveRegionTests(TestCase):
         from django.contrib.staticfiles import finders
         script = Path(finders.find('js/scripts.js')).read_text()
         self.assertIn("document.addEventListener('live:refresh'", script)
-        self.assertIn('afterSettleCallback: () => refreshLiveRegions()', script)  # Pages restored from history
 
 
 async def connect_with_session(session_key, push=None):

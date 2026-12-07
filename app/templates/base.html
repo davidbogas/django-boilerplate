@@ -17,8 +17,8 @@ all of it first (e.g. allauth/layouts/manage.html sets the page title).
         {# Like a native app: no zoom (iOS ignores user-scalable=no; touch-action in css/style.css) #}
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
-        {# History is handled in scripts.js: no snapshots of the page #}
-        <meta name="htmx-config" content='{"historyEnabled": false, "historyCacheSize": 0}'>
+        {# Error responses are never swapped: scripts.js loads a failed page as a whole (error pages) #}
+        <meta name="htmx-config" content='{"noSwap": [204, 304, "4xx", "5xx"]}'>
         {% theme_meta %}
         {% pwa_meta %}
         <title>{% block title %}{% include 'title.html' %}{% endblock title %}</title>
@@ -33,7 +33,7 @@ all of it first (e.g. allauth/layouts/manage.html sets the page title).
         </script>
         <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
         <script src="{% static 'js/htmx.min.js' %}" defer></script>
-        <script src="{% static 'js/htmx.ws.js' %}" defer></script>
+        <script src="{% static 'js/hx-ws.js' %}" defer></script>
         {# The app's font (declared in theme/static_src/src/styles.css): ask for it early #}
         <link rel="preload" href="{% static 'fonts/inter-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
         <link rel="stylesheet" href="{% static 'css/style.css' %}">
@@ -41,8 +41,8 @@ all of it first (e.g. allauth/layouts/manage.html sets the page title).
         {% block head %}
         {% endblock head %}
     </head>
-    {# Every htmx request carries the CSRF token #}
-    <body{% block body_attrs %}{% endblock body_attrs %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    {# Every htmx request carries the CSRF token (inherited by every element: htmx 4 inherits nothing by default) #}
+    <body{% block body_attrs %}{% endblock body_attrs %} hx-headers:inherited='{"X-CSRFToken": "{{ csrf_token }}"}'>
         {% block body %}
             {% block content %}
             {% endblock content %}

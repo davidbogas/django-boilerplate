@@ -3,7 +3,9 @@
 // - Static and media files: stale-while-revalidate (network-first in DEBUG).
 // - Pages and htmx partials: network-first, falling back to the last copy seen
 //   when there is no connection, or to the offline page. The same URL gives a whole
-//   page or a partial (per target), so each is stored under its own key.
+//   page or a partial (per target), so each is stored under its own key. htmx asks for
+//   the whole page again on back and forward (HX-History-Restore-Request): stored and
+//   answered like the page itself.
 // - Only whole 200 HTML responses are stored, without their toasts, and never those
 //   sent with Cache-Control: no-store (@never_cache).
 // - Never handled: other methods than GET, accounts, the admin, dev tools (/__…),
@@ -65,10 +67,11 @@ self.addEventListener('fetch', (event) => {
     }
 
     const isHtmx = request.headers.get('HX-Request') === 'true';
-    if (request.mode === 'navigate' || isHtmx) {
+    const isHistory = request.headers.get('HX-History-Restore-Request') === 'true';
+    if (request.mode === 'navigate' || isHistory || isHtmx) {
         // Live refreshes only make sense with a connection
         if (url.searchParams.has('live')) return;
-        event.respondWith(networkFirst(event, isHtmx));
+        event.respondWith(networkFirst(event, isHtmx && !isHistory));  // A history restore is a whole page
     }
 });
 
@@ -126,7 +129,8 @@ function pageKey(request, isHtmx) {
 }
 
 async function networkFirst(event, isHtmx) {
-    const key = pageKey(event.request, isHtmx);
+    const { request } = event;
+    const key = pageKey(request, isHtmx);
     try {
         const response = await fetch(event.request);
         // Stored in the background: the page is shown without waiting
@@ -135,11 +139,11 @@ async function networkFirst(event, isHtmx) {
     } catch (error) {
         const cached = await caches.match(key, { cacheName: PAGES_CACHE, ignoreVary: true });
         if (cached) return cached;
-        if (!isHtmx) {
+        if (request.mode === 'navigate') {
             const offline = await caches.match(OFFLINE_URL, { cacheName: STATIC_CACHE });
             if (offline) return offline;
         }
-        throw error;  // htmx:sendError: scripts.js shows a toast
+        throw error;  // htmx:error: scripts.js shows a toast
     }
 }
 
@@ -161,7 +165,7 @@ async function storePage(key, response) {
         .replace(/<div hidden data-toasts="[^"]*"><\/div>/g, '')
         .replace('<body', '<body data-served-from-cache');
     const headers = new Headers(response.headers);
-    ['HX-Trigger', 'HX-Trigger-After-Swap', 'HX-Trigger-After-Settle'].forEach((name) => headers.delete(name));
+    headers.delete('HX-Trigger');
     headers.set('X-Served-From-Cache', '1');
     const cache = await caches.open(PAGES_CACHE);
     await cache.put(key, new Response(html, { status: 200, headers }));

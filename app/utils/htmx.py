@@ -26,10 +26,7 @@ def htmx_target_id(request):
     target = htmx.target if htmx else None
     if not target:
         return None
-    tag, sep, element_id = target.partition('#')
-    if not sep:
-        return target  # htmx 2 sends the id alone (until the move to htmx 4)
-    return element_id or None
+    return target.partition('#')[2] or None
 
 
 def is_page_swap(request):

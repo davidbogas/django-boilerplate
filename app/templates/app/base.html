@@ -4,11 +4,16 @@ The app shell: header, #app-content (the scrolling area where pages swap in) and
 footer. Page templates extend it and wrap their content in an `app_content`
 partial with <c-frame> (see utils/htmx.py). Signed-in users' pages open the
 WebSocket of live updates (data-live-url, see ws/realtime.py).
+
+#app-shell (hx-history-elt) is what htmx swaps on back and forward: header,
+content and footer of the page it asks the server for again. It lays out like
+the body's own children (display: contents).
 {% endcomment %}
 
 {% block body_attrs %} class="app-shell"{% if user.is_authenticated %} data-live-url="/ws/updates/"{% endif %}{% endblock body_attrs %}
 
 {% block body %}
+    <div id="app-shell" class="contents" hx-history-elt>
     {# Where <c-redirect> elements from navigate() are swapped #}
     <div id="hx-dummy" class="hidden"></div>
     {% block header %}
@@ -23,4 +28,5 @@ WebSocket of live updates (data-live-url, see ws/realtime.py).
         </div>
     </main>
     {% include 'app/footer.html' %}
+    </div>
 {% endblock body %}

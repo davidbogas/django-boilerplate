@@ -12,13 +12,13 @@
         <div class="card mt-8 w-full max-w-md bg-base-100 shadow-xl">
             <div class="card-body">
                 <h2 class="card-title">{% translate 'WebSocket test' %}</h2>
-                <div hx-ext="ws" ws-connect="/ws/test/">
+                <div hx-ws:connect="/ws/test/">
                     <div id="messages" class="mb-4 space-y-2">
                         <div id="status" class="alert alert-soft">
                             <span>{% translate 'Connecting to WebSocket…' %}</span>
                         </div>
                     </div>
-                    <form ws-send class="flex gap-2">
+                    <form hx-ws:send class="flex gap-2">
                         <input name="message" type="text" class="input input-bordered flex-1" placeholder="{% translate 'Type your message…' %}" required>
                         <button type="submit" class="btn btn-primary" aria-label="{% translate 'Send' %}"><span class="icon-[solar--map-arrow-right-bold]"></span></button>
                     </form>

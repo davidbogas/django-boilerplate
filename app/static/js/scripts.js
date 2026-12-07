@@ -1,107 +1,66 @@
 // Page navigation -------------------------------------------------------------------
 //
-// <c-link> and <c-redirect> swap the next page into #app-content with
-// hx-swap="innerHTML transition:true", so htmx wraps the swap in a native View
-// Transition. Their data-direction (left/right) goes on <html data-nav-direction>
-// for the CSS in css/style.css. Browsers without View Transitions just swap.
-
-document.body.addEventListener('htmx:beforeSwap', (e) => {
-  if (e.detail.target.id !== 'app-content') return;
-  document.documentElement.dataset.navDirection = e.detail.requestConfig.elt.dataset.direction || 'left';
-});
-
-
-// History ---------------------------------------------------------------------------
+// <c-link> and <c-redirect> load the next page's content into #app-content with
+// hx-swap="innerHTML transition:true" and hx-push-url: htmx pushes the URL before the
+// swap (so Chrome on Android captures the page being left for its back gesture) and
+// wraps the swap in a native View Transition. css/style.css slides #app-content the
+// way <html data-nav-direction> says: the link's data-direction (left/right).
 //
-// htmx's own history is off (the htmx-config meta in base.html): on "back" it restores
-// a snapshot of the live DOM, with FlyonUI components already set up (duplicated),
-// menus open without their handlers and old toasts. Instead:
-//
-// - Page navigations (hx-push-url="true") push the URL here, before the swap, so
-//   Chrome on Android captures the page being left for its back gesture animation.
-// - The server's HTML of each page (never the live DOM) is kept in memory. Back and
-//   forward swap it in at once, so the page is already there when the browser's own
-//   animation ends. Pages not kept are loaded again from the server, and any request
-//   that changes data (POST, PUT, PATCH, DELETE) empties the cache.
-// - Back and forward return to where the page was scrolled.
+// Back and forward are htmx's history: it asks the server for the page again
+// (HX-History-Restore-Request) and swaps the shell (#app-shell, hx-history-elt), so
+// the page always shows fresh data. Here only what htmx leaves to the page: sliding
+// right when going back, no transition when the browser already animated it (Chrome
+// on Android's back gesture) and the scroll of #app-content. Without the Navigation
+// API (older browsers) back slides right and the page opens at the top.
 
-let historyIndex = history.state?.appIndex ?? 0;
-history.replaceState({ ...history.state, app: true, appIndex: historyIndex }, '');
+const scrollPositions = new Map();  // Scroll of #app-content when each history entry was left
+let traversal = null;  // The back/forward under way: { direction, animated, scroll }
 
-const pageCache = new Map();
-const PAGE_CACHE_SIZE = 30;
-const scrollPositions = new Map();  // Scroll of #app-content when each entry was left
-let pendingScroll = null;  // To restore after the next swap of #app-content
-
-function currentPath() {
-  return location.pathname + location.search;
+function isHistoryRestore(ctx) {
+  return ctx.request?.headers?.['HX-History-Restore-Request'] === 'true';
 }
 
-function cachePage(path, html) {
-  // Toasts were shown when the page arrived: not again on back/forward
-  html = html.replace(/<div hidden data-toasts="[^"]*"><\/div>/g, '');
-  pageCache.delete(path);
-  pageCache.set(path, html);
-  if (pageCache.size > PAGE_CACHE_SIZE) pageCache.delete(pageCache.keys().next().value);
-}
-
-document.body.addEventListener('htmx:beforeSwap', (e) => {
-  const config = e.detail.requestConfig;
-  if (e.detail.target.id !== 'app-content' || !e.detail.shouldSwap || config.verb !== 'get') return;
-  const path = e.detail.pathInfo.responsePath || e.detail.pathInfo.finalRequestPath;
-  cachePage(path, e.detail.serverResponse);
-  if (config.elt.getAttribute('hx-push-url') !== 'true') return;
-  scrollPositions.set(historyIndex, e.detail.target.scrollTop);
-  pendingScroll = null;
-  historyIndex += 1;
-  history.pushState({ app: true, appIndex: historyIndex }, '', path);
-});
-
-document.body.addEventListener('htmx:afterRequest', (e) => {
-  if (e.detail.successful && e.detail.requestConfig.verb !== 'get') pageCache.clear();
-});
-
-window.addEventListener('popstate', (e) => {
-  if (!e.state?.app) return;
+window.navigation?.addEventListener('navigate', (e) => {
   const content = document.getElementById('app-content');
-  if (!content) {
-    location.reload();  // A page outside the app shell
-    return;
-  }
-  // Chrome on Android animates back/forward itself (with a capture of the page):
-  // a transition afterwards would show the change twice
-  const animated = Boolean(e.hasUAVisualTransition);
-  const direction = e.state.appIndex < historyIndex ? 'right' : 'left';
-  scrollPositions.set(historyIndex, content.scrollTop);
-  historyIndex = e.state.appIndex;
-  pendingScroll = scrollPositions.get(historyIndex) ?? 0;
-
+  if (content) scrollPositions.set(navigation.currentEntry.key, content.scrollTop);
+  traversal = null;
+  if (e.navigationType !== 'traverse') return;
+  traversal = {
+    direction: e.destination.index < navigation.currentEntry.index ? 'right' : 'left',
+    animated: e.hasUAVisualTransition,
+    scroll: scrollPositions.get(e.destination.key) ?? 0,
+  };
   // Whatever was open on the page we leave
   window.HSDropdown?.closeCurrentlyOpened(null, false);
   document.querySelectorAll('.overlay.open').forEach((el) => window.HSOverlay?.close(el));
-
-  const html = pageCache.get(currentPath());
-  if (html !== undefined) {
-    document.documentElement.dataset.navDirection = direction;
-    // The kept copy may be out of date: its live regions ask for theirs
-    htmx.swap(content, html, { swapStyle: 'innerHTML', transition: !animated }, { afterSettleCallback: () => refreshLiveRegions() });
-    return;
-  }
-
-  const source = document.createElement('a');
-  source.className = 'hidden';
-  source.dataset.direction = direction;
-  source.setAttribute('hx-sync', '#app-content:replace');
-  document.getElementById('hx-dummy').append(source);
-  htmx.ajax('GET', currentPath(), {
-    source, target: '#app-content', swap: `innerHTML transition:${!animated}`,
-  }).catch(() => {}).finally(() => source.remove());  // No connection: htmx:sendError shows a toast
 });
 
-document.body.addEventListener('htmx:afterSwap', (e) => {
-  if (e.target.id !== 'app-content' || pendingScroll === null) return;
-  e.target.scrollTop = pendingScroll;  // Inside the view transition, so its new image has it
-  pendingScroll = null;
+document.addEventListener('htmx:config:request', (e) => {
+  const { ctx } = e.detail;
+  if (isHistoryRestore(ctx)) ctx.transition = !traversal?.animated;
+});
+
+document.addEventListener('htmx:before:viewTransition', (e) => {
+  const { ctx } = e.detail;
+  document.documentElement.dataset.navDirection = isHistoryRestore(ctx)
+    ? traversal?.direction ?? 'right'
+    : ctx.sourceElement?.dataset.direction || 'left';
+});
+
+// Inside the view transition, so its new image has the scroll already
+document.addEventListener('htmx:after:settle', (e) => {
+  if (e.target.id !== 'app-shell' || !traversal) return;
+  document.getElementById('app-content').scrollTop = traversal.scroll;
+  traversal = null;
+});
+
+// The page restored is not one of the shell (e.g. the session expired and the server
+// sent the sign in page): load it as a whole
+document.addEventListener('htmx:after:request', (e) => {
+  const { ctx } = e.detail;
+  if (!isHistoryRestore(ctx) || ctx.response.status >= 400 || ctx.text.includes('hx-history-elt')) return;
+  e.preventDefault();
+  location.reload();
 });
 
 
@@ -136,8 +95,10 @@ function showToast({ level, message }) {
   notyf.open({ type, message });
 }
 
-// Server side: utils.htmx.add_toast() sends an HX-Trigger header with a `toast` event
-document.body.addEventListener('toast', (e) => showToast(e.detail));
+// Server side: utils.htmx.add_toast() sends an HX-Trigger header with a `toast` event.
+// htmx events are listened to on the document: when the element that made the request
+// is gone (replaced by the answer), htmx dispatches them there.
+document.addEventListener('toast', (e) => showToast(e.detail));
 
 // Django messages, rendered by templates/toasts.html (the page, or swapped content)
 function showPendingToasts(root = document) {
@@ -148,7 +109,7 @@ function showPendingToasts(root = document) {
 }
 
 document.addEventListener('DOMContentLoaded', () => showPendingToasts());
-document.body.addEventListener('htmx:afterSettle', (e) => showPendingToasts(e.target));
+document.addEventListener('htmx:after:settle', (e) => showPendingToasts(e.target));
 
 
 // Offline (see home/templates/home/serviceworker.js) ----------------------------------
@@ -165,12 +126,14 @@ function showOfflineToast(message) {
   showToast({ level: 'warning', message });
 }
 
-// No answer, not even a saved copy
-document.body.addEventListener('htmx:sendError', () => showOfflineToast(offlineTexts.offline));
+// No answer, not even a saved copy (htmx:error also reports other errors, with a response)
+document.addEventListener('htmx:error', (e) => {
+  if (e.detail.ctx && !e.detail.ctx.response) showOfflineToast(offlineTexts.offline);
+});
 
 // A saved copy of a page (htmx, or a whole page marked by the service worker)
-document.body.addEventListener('htmx:afterRequest', (e) => {
-  if (e.detail.xhr?.getResponseHeader('X-Served-From-Cache')) showOfflineToast(offlineTexts.cached);
+document.addEventListener('htmx:after:request', (e) => {
+  if (e.detail.ctx.response.headers.get('X-Served-From-Cache')) showOfflineToast(offlineTexts.cached);
 });
 document.addEventListener('DOMContentLoaded', () => {
   if ('servedFromCache' in document.body.dataset) showOfflineToast(offlineTexts.cached);
@@ -184,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // WebSocket open. Each message the server pushes becomes a "live:<type>" event; a
 // {"type": "refresh", "topic": …} refreshes the <c-live> regions that follow the topic.
 // After a reconnection, or coming back online, they all refresh: anything may have
-// changed meanwhile.
+// changed meanwhile. (Pages coming back with back/forward are asked for again.)
 
 const liveRefreshTimers = new WeakMap();
 
@@ -260,7 +223,7 @@ function urlBase64ToUint8Array(base64) {
 }
 
 async function postJSON(url, data) {
-  const csrfToken = JSON.parse(document.body.getAttribute('hx-headers'))['X-CSRFToken'];
+  const csrfToken = JSON.parse(document.body.getAttribute('hx-headers:inherited'))['X-CSRFToken'];
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
@@ -314,7 +277,7 @@ function renderPush() {
 }
 
 document.addEventListener('DOMContentLoaded', renderPush);
-document.body.addEventListener('htmx:afterSettle', renderPush);
+document.addEventListener('htmx:after:settle', renderPush);
 
 document.addEventListener('click', async (e) => {
   const button = e.target.closest('[data-push-subscribe], [data-push-unsubscribe], [data-push-prompt-accept], [data-push-prompt-dismiss]');
@@ -349,13 +312,14 @@ document.addEventListener('click', async (e) => {
 //
 // Swapped content (pages and in-place updates) needs its FlyonUI components set up.
 // autoInit() skips elements already set up and forgets removed ones. One call per
-// swap, although htmx:afterSettle fires for the target and each out-of-band element:
-// it runs before htmx lets the View Transition capture the new page, so the page
-// slides in with its components ready.
+// swap, although htmx:after:settle fires for the target and each out-of-band element:
+// it runs inside the View Transition's update, before the new page is captured, so
+// the page slides in with its components ready. (htmx:after:swap would be too late:
+// it fires once the transition has finished.)
 
 let flyonuiInitQueued = false;
 
-document.body.addEventListener('htmx:afterSettle', () => {
+document.addEventListener('htmx:after:settle', () => {
   if (flyonuiInitQueued || !window.HSStaticMethods) return;
   flyonuiInitQueued = true;
   queueMicrotask(() => {
@@ -424,31 +388,37 @@ document.getElementById('confirm-modal')?.addEventListener('close.overlay', () =
 // data-confirm-title, data-confirm-label, data-confirm-danger and
 // data-confirm-remember="<name>": offers "Don't show this again" and, when
 // ticked, sends <name>=1 with the request so the server can stop asking.
-document.body.addEventListener('htmx:confirm', (e) => {
-  if (!e.detail.question) return;
+// A cancelled request must be dropped: htmx would otherwise keep waiting for it.
+document.addEventListener('htmx:confirm', (e) => {
   e.preventDefault();
-
-  const elt = e.detail.elt;
-  const { confirmTitle, confirmLabel, confirmDanger, confirmRemember } = elt.dataset;
+  const { ctx, issueRequest, dropRequest } = e.detail;
+  const { confirmTitle, confirmLabel, confirmDanger, confirmRemember } = ctx.sourceElement.dataset;
   confirmDialog({
-    message: e.detail.question,
+    message: ctx.confirm,
     title: confirmTitle,
     confirmLabel,
     danger: confirmDanger !== undefined,
     remember: Boolean(confirmRemember),
   }).then((accepted) => {
-    if (!accepted) return;
-    if (confirmRemember && confirmDialogRemembered()) elt.dataset.confirmRemembered = '';
-    e.detail.issueRequest(true);
+    if (!accepted) {
+      dropRequest();
+      return;
+    }
+    if (confirmRemember && confirmDialogRemembered()) addRequestParameter(ctx.request, confirmRemember, '1');
+    issueRequest();
   });
 });
 
-document.body.addEventListener('htmx:configRequest', (e) => {
-  const elt = e.detail.elt;
-  if (!('confirmRemembered' in elt.dataset)) return;
-  e.detail.parameters[elt.dataset.confirmRemember] = '1';
-  delete elt.dataset.confirmRemembered;
-});
+// The request is already built when it is confirmed: its body, or the URL of a GET
+function addRequestParameter(request, name, value) {
+  if (request.body) {
+    request.body.set(name, value);
+  } else {
+    const url = new URL(request.action, location.href);
+    url.searchParams.set(name, value);
+    request.action = url.pathname + url.search;
+  }
+}
 
 
 // Theme --------------------------------------------------------------------------------
@@ -476,9 +446,16 @@ document.addEventListener('change', (e) => {
 
 // Error pages (templates/404.html, 403.html, 500.html…) ------------------------------
 //
-// htmx does not swap error responses, so a page that fails to load would leave the
-// link doing nothing. Load it as a whole page instead, to show the error page.
-document.body.addEventListener('htmx:responseError', (e) => {
-  if (e.detail.target?.id !== 'app-content' || e.detail.requestConfig.verb !== 'get') return;
-  location.assign(e.detail.pathInfo.finalRequestPath || e.detail.pathInfo.requestPath);
+// htmx does not swap error responses (noSwap in the htmx-config meta of base.html), so
+// a page that fails to load would leave the link doing nothing. Load it as a whole page
+// instead, to show the error page; on back/forward, the page of the URL already shown.
+document.addEventListener('htmx:response:error', (e) => {
+  const { ctx } = e.detail;
+  if (ctx.request.method !== 'GET') return;
+  if (isHistoryRestore(ctx)) {
+    location.reload();
+  } else if (ctx.target?.id === 'app-content') {
+    ctx.push = null;  // The whole page load adds the URL to the history
+    location.assign(ctx.response.raw.url);
+  }
 });

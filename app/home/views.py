@@ -24,7 +24,7 @@ PRECACHE_STATIC = [
     'css/style.css',
     tailwind_config('TAILWIND_CSS_PATH'),
     'js/htmx.min.js',
-    'js/htmx.ws.js',
+    'js/hx-ws.js',
     'js/notyf.min.js',
     'js/scripts.js',
     'js/flyonui.js',
