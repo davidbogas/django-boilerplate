@@ -1,7 +1,10 @@
 import json
+from datetime import date
+from decimal import Decimal
 from html import unescape
 from unittest import mock
 
+from django import forms
 from django.contrib import messages
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.backends.signed_cookies import SessionStore
@@ -10,6 +13,7 @@ from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import path
+from django.utils import translation
 from django_htmx.middleware import HtmxDetails
 
 from .decorators import htmx_view
@@ -216,3 +220,58 @@ class HeaderTests(SimpleTestCase):
         self.assertIn('Detail', html)
         # <c-link> passes on attributes it does not declare
         self.assertIn('aria-label="Back"', html)
+
+
+class InputComponentTests(SimpleTestCase):
+    """templates/cotton/input.html"""
+
+    class Form(forms.Form):
+        amount = forms.DecimalField(max_digits=8, decimal_places=2, min_value=0)
+        day = forms.DateField()
+        notes = forms.CharField(widget=forms.Textarea, required=False, help_text='Anything else')
+        name = forms.CharField(max_length=20, widget=forms.TextInput(attrs={'placeholder': 'e.g. Alex'}))
+
+    def render(self, field, **attrs):
+        from django_cotton.templatetags import Attrs
+
+        context = {'field': field, 'attrs': Attrs(attrs), **{k: v for k, v in attrs.items() if k == 'type'}}
+        return render_to_string('cotton/input.html', context)
+
+    def test_number_values_keep_the_dot_in_any_language(self):
+        form = self.Form(initial={'amount': Decimal('12.50')})
+        with override_settings(LANGUAGES=[('en', 'English'), ('es', 'Español')]), translation.override('es'):
+            html = self.render(form['amount'])
+        self.assertIn('type="number"', html)
+        self.assertIn('value="12.50"', html)
+        self.assertIn('step="0.01"', html)
+
+    def test_dates(self):
+        form = self.Form(initial={'day': date(2026, 12, 7)})
+        with override_settings(LANGUAGES=[('en', 'English'), ('es', 'Español')]), translation.override('es'):
+            # Date inputs need ISO dates; text inputs get the language's input format
+            self.assertIn('value="2026-12-07"', self.render(form['day'], type='date'))
+            self.assertIn('value="07/12/2026"', self.render(form['day']))
+
+    def test_field_and_given_attributes(self):
+        form = self.Form()
+        html = self.render(form['name'], autocomplete='nickname', placeholder='Your name')
+        self.assertIn('maxlength="20"', html)
+        self.assertIn('required', html)
+        self.assertIn('autocomplete="nickname"', html)
+        # The given placeholder replaces the widget's
+        self.assertIn('placeholder="Your name"', html)
+        self.assertNotIn('e.g. Alex', html)
+        textarea = self.render(form['notes'], rows='3')
+        self.assertIn('<textarea', textarea)
+        self.assertIn('rows="3"', textarea)
+        self.assertNotIn('rows="10"', textarea)
+        self.assertIn('id="id_notes_helptext"', textarea)
+
+    def test_errors(self):
+        form = self.Form({'amount': '', 'day': '', 'name': ''})
+        form.is_valid()
+        html = self.render(form['amount'])
+        self.assertIn('is-invalid', html)
+        self.assertIn('aria-invalid="true"', html)
+        self.assertIn('aria-describedby="id_amount_error"', html)
+        self.assertIn('id="id_amount_error"', html)

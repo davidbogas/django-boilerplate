@@ -1,0 +1,35 @@
+<c-vars field type label class="" />
+{% load l10n custom_tags %}
+{% comment %}
+A form field with its label, errors and help text (FlyonUI):
+    <c-input :field="form.amount" />
+    <c-input :field="form.notes" type="textarea" rows="3" />
+    <c-input :field="form.name" :label="False" placeholder="..." />
+The input type comes from the widget unless given; its attributes (required,
+maxlength, min, step, placeholder…) come from the form field, and other
+attributes are passed on. Number inputs only accept a dot as the decimal
+separator: their value is never localized (12.5, not 12,5 in Spanish).
+{% endcomment %}
+<div class="flex flex-col gap-1">
+    {% if label != False %}
+        <label class="label-text" for="{{ field.id_for_label }}">{% firstof label field.label %}</label>
+    {% endif %}
+    {% if type == 'textarea' or not type and field.widget_type == 'textarea' %}
+        <textarea id="{{ field.id_for_label }}" name="{{ field.html_name }}" class="textarea{% if field.errors %} is-invalid{% endif %}{% if class %} {{ class }}{% endif %}"{{ field|widget_attrs:attrs }} {{ attrs }}>{{ field.value|default_if_none:'' }}</textarea>
+    {% else %}
+        {% firstof type field.field.widget.input_type 'text' as input_type %}
+        <input type="{{ input_type }}" id="{{ field.id_for_label }}" name="{{ field.html_name }}" class="input{% if field.errors %} is-invalid{% endif %}{% if class %} {{ class }}{% endif %}"
+            {% if input_type == 'number' %}value="{{ field.value|default_if_none:''|unlocalize }}"{% elif input_type == 'date' %}value="{{ field.value|date:'Y-m-d'|default:field.value|default_if_none:'' }}"{% elif input_type != 'file' and input_type != 'password' %}value="{{ field|widget_value }}"{% endif %}{{ field|widget_attrs:attrs }} {{ attrs }}>
+    {% endif %}
+    {# Ids that the input's aria-describedby (added by Django) points to #}
+    {% if field.errors %}
+        <div id="{{ field.auto_id }}_error" class="flex flex-col">
+            {% for error in field.errors %}
+                <span class="helper-text text-error">{{ error }}</span>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% if field.help_text %}
+        <span id="{{ field.auto_id }}_helptext" class="helper-text text-base-content/60">{{ field.help_text }}</span>
+    {% endif %}
+</div>

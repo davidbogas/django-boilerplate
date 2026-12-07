@@ -2,6 +2,7 @@ import json
 
 from django import template
 from django.conf import settings
+from django.forms.utils import flatatt
 
 
 register = template.Library()
@@ -37,6 +38,27 @@ def add_class(field, css_class):
     """A form field rendered with extra CSS classes: {{ field|add_class:'input' }}."""
     classes = field.field.widget.attrs.get('class', '')
     return field.as_widget(attrs={'class': f'{classes} {css_class}'.strip()})
+
+
+@register.filter
+def widget_attrs(field, given=()):
+    """
+    A form field's HTML attributes (required, maxlength, min, step, placeholder,
+    aria-invalid…) for an input written by hand (cotton/input.html), leaving out
+    the ones the template writes itself and those `given` (the component's attrs).
+    """
+    attrs = field.build_widget_attrs(dict(field.field.widget.attrs))
+    if field.errors:
+        attrs['aria-invalid'] = 'true'
+    skip = {'class', 'type', 'value', 'name', 'id', *given}
+    return flatatt({name: value for name, value in attrs.items() if name not in skip})
+
+
+@register.filter
+def widget_value(field):
+    """A form field's value as its widget writes it (e.g. dates in DATE_INPUT_FORMATS)."""
+    value = field.field.widget.format_value(field.value())
+    return '' if value is None else value
 
 
 @register.simple_tag(takes_context=True)

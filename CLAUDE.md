@@ -70,6 +70,7 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 
 - Django 6 built-in partials: `{% partialdef name inline %}` and `"template.html#name"` (no extra package).
 - Cotton components live in `app/templates/cotton/` and are used as `<c-name>`.
+- Form fields: `<c-input :field="form.name" />` gives the label, input (type from the widget, or `type="textarea"`…), errors and help text; the field's attributes (required, maxlength, min…) come from the form and extra ones pass through. Number values are never localized (browsers only accept a dot).
 - The site's name is `settings.SITE_NAME`; templates show it with `{% site_name %}` (`custom_tags`), which needs no context.
 - Font: Inter (variable, Latin and Latin Extended), self-hosted in `static/fonts/` (OFL licence there), declared in `theme/static_src/src/styles.css` as `--font-sans` and preloaded in `base.html`. No external font services.
 - Icons: Iconify via Tailwind classes such as `icon-[solar--home-2-linear]`; the class must appear literally in a template so Tailwind generates it.

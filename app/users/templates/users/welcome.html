@@ -1,5 +1,5 @@
 {% extends 'allauth/layouts/entrance.html' %}
-{% load i18n custom_tags %}
+{% load i18n %}
 {# Second step of signing up (users.views.welcome): how others will see you #}
 
 {% block head_title %}{% translate 'Welcome' %}{% endblock head_title %}
@@ -18,13 +18,7 @@
     <form method="post" action="{% url 'users:welcome' %}" class="flex flex-col gap-4">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ next }}">
-        <div>
-            <label class="label-text" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
-            {% if form.name.errors %}{{ form.name|add_class:'input is-invalid' }}{% else %}{{ form.name|add_class:'input' }}{% endif %}
-            {% for error in form.name.errors %}
-                <span class="helper-text text-error">{{ error }}</span>
-            {% endfor %}
-        </div>
+        <c-input :field="form.name" />
         <button type="submit" class="btn btn-primary mt-2 w-full">{% translate 'Continue' %}</button>
     </form>
 {% endblock content %}
