@@ -34,6 +34,10 @@ if ON_PRODUCTION:
     SECURE_HSTS_INCLUDE_SUBDOMAINS = config('SECURE_HSTS_INCLUDE_SUBDOMAINS', default=False, cast=bool)
 
 
+# The site's name, shown in page titles, the admin, emails and the PWA manifest
+SITE_NAME = 'App Name'
+
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -207,8 +211,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Unfold
 
 UNFOLD = {
-    'SITE_TITLE': 'App Name',
-    'SITE_HEADER': 'App Name',
+    'SITE_TITLE': SITE_NAME,
+    'SITE_HEADER': SITE_NAME,
     'SITE_SYMBOL': 'settings',
     'SITE_FAVICONS': [
         {

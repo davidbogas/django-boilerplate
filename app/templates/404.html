@@ -1,0 +1,7 @@
+{% extends 'error.html' %}
+{% load i18n %}
+{% block error_title %}{% translate 'Page not found' %}{% endblock %}
+{% block icon %}<span class="icon-[solar--map-point-search-linear] size-20 text-base-content/50"></span>{% endblock %}
+{% block code %}404{% endblock %}
+{% block heading %}{% translate 'Page not found' %}{% endblock %}
+{% block message %}{% translate "This page doesn't exist or has moved. Check the address, or go back to the home page." %}{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load i18n custom_tags %}
+{% comment %}
+Error pages (404.html, 403.html, 403_csrf.html, 500.html). 500.html is rendered
+without any context (no request, no user), so nothing here may depend on it.
+{% endcomment %}
+
+{% block title %}{% block error_title %}{% endblock error_title %} · {% site_name %}{% endblock title %}
+
+{% block content %}
+<main class="flex min-h-dvh flex-col items-center justify-center gap-6 p-4 text-center">
+    {% block icon %}{% endblock icon %}
+    <div class="flex max-w-md flex-col gap-2">
+        <p class="text-sm font-semibold tracking-widest text-base-content/50">{% block code %}{% endblock code %}</p>
+        <h1 class="text-2xl font-bold">{% block heading %}{% endblock heading %}</h1>
+        <p class="text-base-content/80">{% block message %}{% endblock message %}</p>
+    </div>
+    <div class="flex flex-col gap-2 sm:flex-row">
+        {% block actions %}
+            <button type="button" class="btn btn-outline btn-primary" onclick="history.length > 1 ? history.back() : location.assign('{% url 'home:home' %}')">{% translate 'Go back' %}</button>
+            <a class="btn btn-primary" href="{% url 'home:home' %}">{% translate 'Go to the home page' %}</a>
+        {% endblock actions %}
+    </div>
+</main>
+{% endblock content %}

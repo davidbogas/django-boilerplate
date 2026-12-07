@@ -1,0 +1,7 @@
+{% extends 'error.html' %}
+{% load i18n %}
+{% block error_title %}{% translate 'Page expired' %}{% endblock %}
+{% block icon %}<span class="icon-[solar--clock-circle-linear] size-20 text-base-content/50"></span>{% endblock %}
+{% block code %}403{% endblock %}
+{% block heading %}{% translate 'Page expired' %}{% endblock %}
+{% block message %}{% translate "For your security, we couldn't send that. The page was probably open for too long, or you signed in or out in another tab. Go back, reload the page and try again. If it keeps happening, check that cookies are allowed for this site." %}{% endblock %}

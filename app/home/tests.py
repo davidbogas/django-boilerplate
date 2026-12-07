@@ -1,4 +1,10 @@
-from django.test import TestCase
+from pathlib import Path
+
+from django.contrib.staticfiles import finders
+from django.core.exceptions import PermissionDenied
+from django.test import Client, RequestFactory, TestCase
+from django.views.defaults import permission_denied, server_error
+
 from config.celery import debug_task
 
 
@@ -40,3 +46,32 @@ class HomeTests(TestCase):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'js/htmx.min.js')
+
+
+class ErrorPagesTests(TestCase):
+    def test_not_found(self):
+        response = self.client.get('/does-not-exist/')
+        self.assertContains(response, 'Page not found', status_code=404)
+        self.assertContains(response, '<title>Page not found · App Name</title>', status_code=404, html=False)
+
+    def test_forbidden(self):
+        response = permission_denied(RequestFactory().get('/'), PermissionDenied())
+        self.assertEqual(response.status_code, 403)
+        self.assertIn('Access denied', response.content.decode())
+
+    def test_csrf_failure(self):
+        response = Client(enforce_csrf_checks=True).post('/admin/login/', {'username': 'a', 'password': 'b'})
+        self.assertContains(response, 'Page expired', status_code=403)
+
+    def test_server_error_renders_without_any_context(self):
+        # Django renders 500.html with an empty context: no request, no user
+        response = server_error(RequestFactory().get('/'))
+        self.assertEqual(response.status_code, 500)
+        html = response.content.decode()
+        self.assertIn('Something went wrong', html)
+        self.assertIn('App Name', html)
+
+    def test_failed_page_navigations_reload_as_a_whole_page(self):
+        # htmx does not swap error responses: scripts.js loads the page instead
+        script = Path(finders.find('js/scripts.js')).read_text()
+        self.assertIn("addEventListener('htmx:responseError'", script)

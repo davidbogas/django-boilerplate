@@ -57,6 +57,12 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 
 - Django 6 built-in partials: `{% partialdef name inline %}` and `"template.html#name"` (no extra package).
 - Cotton components live in `app/templates/cotton/` and are used as `<c-name>`.
+- The site's name is `settings.SITE_NAME`; templates show it with `{% site_name %}` (`custom_tags`), which needs no context.
+- Icons: Iconify via Tailwind classes such as `icon-[solar--home-2-linear]`; the class must appear literally in a template so Tailwind generates it.
+
+## Error pages
+
+`templates/404.html`, `403.html`, `403_csrf.html` and `500.html` extend `error.html`. `500.html` is rendered without context (no request or user), so nothing in `error.html` or `base.html` may require it, nor query the database. htmx does not swap error responses: a page navigation into `#app-content` that fails is loaded again as a whole page (`htmx:responseError` in `static/js/scripts.js`), to show the error page.
 
 ## Redis, Celery and Channels
 

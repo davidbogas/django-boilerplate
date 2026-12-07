@@ -1,0 +1,7 @@
+{% extends 'error.html' %}
+{% load i18n %}
+{% block error_title %}{% translate 'Access denied' %}{% endblock %}
+{% block icon %}<span class="icon-[solar--forbidden-circle-linear] size-20 text-base-content/50"></span>{% endblock %}
+{% block code %}403{% endblock %}
+{% block heading %}{% translate 'Access denied' %}{% endblock %}
+{% block message %}{% translate "You don't have permission to see this page. If you think you should, contact the site's administrators." %}{% endblock %}

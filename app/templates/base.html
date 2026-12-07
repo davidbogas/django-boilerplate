@@ -1,12 +1,15 @@
-{% load static tailwind_tags %}
-
+{% load static tailwind_tags custom_tags %}
+{% comment %}
+Base of every page, error pages included. 500.html is rendered without any
+context (no request, no user): nothing here may depend on it.
+{% endcomment %}
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
-        <title>App Name</title>
+        <title>{% block title %}{% site_name %}{% endblock title %}</title>
         <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
         <script src="{% static 'js/htmx.min.js' %}" defer></script>
         <script src="{% static 'js/htmx.ws.js' %}" defer></script>
