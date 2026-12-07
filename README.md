@@ -109,7 +109,7 @@ The project includes a Makefile with useful commands:
 | `make test` | Run all tests |
 | `make logs` | Show logs for all services |
 | `make rebuild` | Rebuild the images (e.g. after changing requirements) and recreate the containers, keeping the data |
-| `make backup` | Dump the database to `backups/` |
+| `make backup` | Dump the database to `backups/` (production makes its own every day: see Backups) |
 | `make prod-local` / `make prod-local-down` | Run the production stack at http://localhost:8080 with the dev database (stop the dev services first) |
 | `make clean` | Remove the containers **and the volumes** (deletes the database); asks for confirmation |
 
@@ -126,6 +126,7 @@ The project includes a Makefile with useful commands:
 | `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS` | Production only, off by default (the proxy usually redirects to HTTPS). Enable HSTS only once HTTPS works everywhere |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | Database |
 | `NGINX_PORT` | Production: local port of the stack's nginx (bound to 127.0.0.1, default 8080), for the server's reverse proxy |
+| `BACKUP_TIME`, `BACKUP_TZ`, `BACKUP_KEEP`, `BACKUP_DIR` | Production backups: time of day (default `03:00`) in that time zone (default `Europe/Madrid`), how many days to keep (default 3) and the server folder they go to (default `./backups`) |
 | `LOG_LEVEL` | Default `INFO` |
 | `REDIS_URL` | Default `redis://redis:6379` (the Compose service). Celery uses database 0, the cache 1 and Channels 2 |
 | `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Default to database 0 of `REDIS_URL` |
@@ -178,6 +179,27 @@ location = /app-maintenance.html {
     internal;
 }
 ```
+
+### Backups
+
+The `backup_prod` service (`compose/backup/`) backs up the database and the uploaded files (public and private) every day at `BACKUP_TIME`, into `backups/daily/<date>/` on the server: `database.dump` (`pg_dump`, custom format) and `media.tar.gz`. It keeps the last `BACKUP_KEEP` days (3) and removes older ones only after a backup succeeds. The files belong to root and only root can read them. Copy them to another machine as well: a backup that lives only on the same server is lost with it.
+
+```bash
+docker logs app_backup_prod                                   # when they ran, and errors
+docker compose --profile prod exec backup_prod sh /backup/backup   # one now (replaces today's)
+```
+
+To restore one (`2026-12-08` here), stop the app, then load the database and the files:
+
+```bash
+docker compose --profile prod stop web_prod ws_prod celery_prod celery_beat_prod
+docker compose --profile prod exec backup_prod sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_restore --clean --if-exists --no-owner -h "${POSTGRES_HOST:-postgres}" -U "$POSTGRES_USER" -d "$POSTGRES_DB" /backups/daily/2026-12-08/database.dump'
+docker run --rm -v app_media_data:/media/public -v app_private_media_data:/media/private -v "$PWD/backups:/backups:ro" alpine \
+    sh -c 'rm -rf /media/public/* /media/private/* && tar -xzf /backups/daily/2026-12-08/media.tar.gz -C /media'
+docker compose --profile prod up -d
+```
+
+The volumes are named after `PROJECT_NAME` (`app_` here).
 
 To try the production stack on your machine first, run `make prod-local` (http://localhost:8080, with the development database).
 

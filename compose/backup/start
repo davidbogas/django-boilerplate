@@ -1,0 +1,16 @@
+#!/bin/sh
+# Runs compose/backup/backup every day at BACKUP_TIME (HH:MM, default 03:00, in TZ).
+# Waits in the background so the container stops at once when asked.
+set -u
+trap 'exit 0' TERM INT
+
+at="${BACKUP_TIME:-03:00}"
+echo "Backups every day at $at ($TZ), keeping ${BACKUP_KEEP:-3}"
+while true; do
+    now=$(date +%s)
+    next=$(date -d "$at" +%s)
+    [ "$next" -gt "$now" ] || next=$((next + 86400))
+    sleep $((next - now)) &
+    wait $!
+    sh /backup/backup || echo "Backup FAILED: the previous ones are kept" >&2
+done

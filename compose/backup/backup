@@ -1,0 +1,34 @@
+#!/bin/sh
+# One backup: the database and the uploaded files, in /backups/daily/<date>/.
+# Keeps the newest BACKUP_KEEP (default 3) and removes the older ones, only once
+# this one has been written whole: a failed backup leaves the others alone.
+set -eu
+umask 077  # The dumps hold the users' data: readable by their owner only
+
+keep="${BACKUP_KEEP:-3}"
+daily=/backups/daily
+name=$(date +%Y-%m-%d)
+tmp="$daily/.tmp-$name"
+
+mkdir -p "$daily"
+rm -rf "$tmp"
+mkdir "$tmp"
+trap 'rm -rf "$tmp"' EXIT
+
+echo "Backup $name: database"
+PGPASSWORD="$POSTGRES_PASSWORD" pg_dump --format=custom \
+    --host="${POSTGRES_HOST:-postgres}" --port="${POSTGRES_PORT:-5432}" \
+    --username="$POSTGRES_USER" --file="$tmp/database.dump" "$POSTGRES_DB"
+
+echo "Backup $name: uploaded files"
+tar -czf "$tmp/media.tar.gz" -C /media public private
+
+# Done: replace today's copy if there was one, then rotate
+rm -rf "${daily:?}/$name"
+mv "$tmp" "$daily/$name"
+trap - EXIT
+ls -1d "$daily"/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] | sort -r | tail -n +"$((keep + 1))" | while read -r old; do
+    echo "Backup: removing $(basename "$old")"
+    rm -rf "$old"
+done
+echo "Backup $name: done ($(du -sh "$daily/$name" | cut -f1))"

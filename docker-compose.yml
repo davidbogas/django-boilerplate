@@ -186,6 +186,27 @@ services:
     restart: unless-stopped
     command: ["/start-celerybeat"]
 
+  # Daily backups of the database and the uploaded files (compose/backup/)
+  backup_prod:
+    profiles: ["prod"]
+    image: postgres:17-alpine  # The same pg_dump as the server
+    container_name: ${PROJECT_NAME}_backup_prod
+    env_file:
+      - .env
+    environment:
+      TZ: ${BACKUP_TZ:-Europe/Madrid}
+    depends_on:
+      - postgres
+    volumes:
+      - ./compose/backup:/backup:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+      - media_data:/media/public:ro
+      - private_media_data:/media/private:ro
+    networks:
+      - app_network
+    restart: unless-stopped
+    entrypoint: ["sh", "/backup/start"]
+
   # Nginx
   nginx:
     profiles: ["prod"]
