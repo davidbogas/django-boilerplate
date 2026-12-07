@@ -6,7 +6,7 @@ COMPOSE = docker compose --profile dev
 EXEC = $(COMPOSE) exec web
 DJANGO = $(EXEC) bash -c "cd /app/app && python manage.py
 
-.PHONY: help build up down restart shell bash logs logs-web makemigrations migrate createsuperuser collectstatic test clean rebuild backup ps exec-web exec-postgres
+.PHONY: help build up down restart shell bash logs logs-web makemigrations migrate createsuperuser collectstatic test clean rebuild backup prod-local prod-local-down ps exec-web exec-postgres
 
 # Default target
 help:
@@ -27,6 +27,8 @@ help:
 	@echo "  rebuild        - Rebuild images and recreate containers (keeps the data)"
 	@echo "  backup         - Dump the database to backups/"
 	@echo "  clean          - Remove containers AND volumes: deletes the database (asks first)"
+	@echo "  prod-local     - Build and run the production stack at http://localhost:8080 (stop dev first)"
+	@echo "  prod-local-down- Stop the local production stack"
 
 # Docker commands
 build:
@@ -64,6 +66,15 @@ backup:
 	@mkdir -p backups
 	$(COMPOSE) exec -T postgres sh -c 'pg_dump -U "$$POSTGRES_USER" "$$POSTGRES_DB"' > backups/$$(date +%Y%m%d-%H%M%S).sql
 	@echo "Saved in backups/"
+
+# Production stack on this machine (same database as dev)
+PROD_LOCAL = docker compose -f docker-compose.yml -f compose/local-prod.yml --profile prod
+
+prod-local:
+	$(PROD_LOCAL) up --build
+
+prod-local-down:
+	$(PROD_LOCAL) down
 
 # Django commands
 shell:

@@ -254,6 +254,24 @@ CHANNEL_LAYERS = {
     },
 }
 
+# Logging: everything to the console (docker logs), including errors when DEBUG is off
+LOG_LEVEL = config('LOG_LEVEL', default='INFO')
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'root': {'handlers': ['console'], 'level': LOG_LEVEL},
+    'loggers': {
+        'django': {'handlers': ['console'], 'level': LOG_LEVEL, 'propagate': False},
+    },
+}
+
 # Tests: isolated in-memory cache and channel layer, Celery tasks run inline
 TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
 
@@ -261,3 +279,4 @@ if TESTING:
     CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
     CHANNEL_LAYERS = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}
     CELERY_TASK_ALWAYS_EAGER = True
+    LOGGING['root']['level'] = LOGGING['loggers']['django']['level'] = 'ERROR'  # No 404/403 warnings

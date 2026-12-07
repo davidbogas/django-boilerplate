@@ -42,9 +42,14 @@ COPY ./compose/django/start-ws /start-ws
 RUN sed -i 's/\r$//g' /start-ws
 RUN chmod +x /start-ws
 
-# Copy the application code
+# Copy the application code (.dockerignore keeps secrets, uploads and node_modules out)
 COPY . /app
 
 WORKDIR /app
+
+# Production: build the minified CSS once here instead of on every start
+RUN if [ "$BUILD_ENV" = "prod" ]; then \
+        cd app/theme/static_src && npm ci && npm run build && rm -rf node_modules; \
+    fi
 
 ENTRYPOINT ["/entrypoint"]

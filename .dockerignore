@@ -1,0 +1,14 @@
+# Never in the image: secrets, database dumps, uploads, local tooling
+.env
+.env.*
+!.env.example
+backups/
+.git/
+.devcontainer/
+.vscode/
+public/media/*
+public/static/*
+private/media/*
+**/node_modules/
+**/__pycache__/
+**/*.pyc

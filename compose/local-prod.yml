@@ -1,0 +1,18 @@
+# Run the production stack on this machine, at http://localhost:8080
+#   make prod-local
+# Overrides only what differs from a real deployment; the rest comes from .env.
+x-local-prod: &local-prod
+  environment:
+    DEBUG: "False"
+    ON_PRODUCTION: "True"
+    ALLOWED_HOSTS: localhost,127.0.0.1,nginx
+    SITE_URL: http://localhost:8080/
+    CSRF_TRUSTED_ORIGINS: http://localhost:8080
+    SECURE_SSL_REDIRECT: "False"
+    SECURE_HSTS_SECONDS: "0"
+
+services:
+  web_prod: *local-prod
+  ws_prod: *local-prod
+  celery_prod: *local-prod
+  celery_beat_prod: *local-prod

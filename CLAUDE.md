@@ -22,6 +22,10 @@ Tests use a locmem cache, an in-memory channel layer and eager Celery (see the `
 
 The dev `web` container runs the Tailwind watcher, so `app/theme/static/css/dist/styles.css` (committed) is rebuilt when templates change. Commit it together with the templates that need new classes.
 
+## Production
+
+The `prod` profile runs Gunicorn (`web_prod`), Daphne for `/ws/` (`ws_prod`), the Celery worker and beat, and nginx. The minified CSS is built into the image (Dockerfile); `web_prod` runs `collectstatic` and migrations on start. `.dockerignore` keeps `.env`, `.git`, uploads and `node_modules` out of the images: settings come from the environment (`env_file`). `make prod-local` runs this stack at http://localhost:8080 with the dev database (`compose/local-prod.yml` overrides the env); stop the dev services first. Logs go to the console (`LOGGING`, level from `LOG_LEVEL`), so `docker logs` shows errors with DEBUG off.
+
 ## Settings and environment
 
 Settings read the environment (and `.env`) with python-decouple; every variable is listed in README.md. Lists such as `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` are comma-separated. `ON_PRODUCTION=True` turns on secure cookies and trusts `X-Forwarded-Proto` (nginx sets it); SSL redirect and HSTS are opt-in. `SITE_URL` is the public URL for links built without a request (Celery).

@@ -92,6 +92,7 @@ The project includes a Makefile with useful commands:
 | `make logs` | Show logs for all services |
 | `make rebuild` | Rebuild the images (e.g. after changing requirements) and recreate the containers, keeping the data |
 | `make backup` | Dump the database to `backups/` |
+| `make prod-local` / `make prod-local-down` | Run the production stack at http://localhost:8080 with the dev database (stop the dev services first) |
 | `make clean` | Remove the containers **and the volumes** (deletes the database); asks for confirmation |
 
 ## Environment variables
@@ -106,6 +107,7 @@ The project includes a Makefile with useful commands:
 | `CSRF_TRUSTED_ORIGINS` | Comma-separated, e.g. `https://example.com`; defaults to `SITE_URL` |
 | `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS` | Production only, off by default (the proxy usually redirects to HTTPS). Enable HSTS only once HTTPS works everywhere |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | Database |
+| `LOG_LEVEL` | Default `INFO` |
 | `REDIS_URL` | Default `redis://redis:6379` (the Compose service). Celery uses database 0, the cache 1 and Channels 2 |
 | `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Default to database 0 of `REDIS_URL` |
 
@@ -122,6 +124,10 @@ docker compose --profile prod build
 ```bash
 docker compose --profile prod up -d
 ```
+
+The images do not contain `.env`: Compose passes it to the containers as environment variables. The CSS is built when the image is built, and `web_prod` collects the static files and applies migrations on start.
+
+To try the production stack on your machine first, run `make prod-local` (http://localhost:8080, with the development database).
 
 ## Project Structure
 
