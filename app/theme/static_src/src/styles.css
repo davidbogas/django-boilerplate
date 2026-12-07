@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @plugin "flyonui";
 @import "../node_modules/flyonui/variants.css";
+/* Toasts: notyf's base styles, then FlyonUI's look for them (both are needed) */
+@import "notyf/notyf.min.css";
+@import "flyonui/src/vendor/notyf.css";
 @source "../node_modules/flyonui/dist/index.js";
 @plugin "@iconify/tailwind4";
 

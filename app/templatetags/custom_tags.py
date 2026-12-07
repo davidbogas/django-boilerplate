@@ -1,8 +1,16 @@
+import json
+
 from django import template
 from django.conf import settings
 
 
 register = template.Library()
+
+
+@register.filter
+def toasts_json(messages):
+    """Django messages as JSON for templates/toasts.html (iterating marks them as shown)."""
+    return json.dumps([{'level': message.level_tag, 'message': str(message)} for message in messages])
 
 
 @register.simple_tag

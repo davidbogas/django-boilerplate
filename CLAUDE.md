@@ -44,7 +44,7 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 
 - `requirements/base.txt` holds everything the app needs to run (pinned, including transitive dependencies); `dev.txt` adds development tools (django-browser-reload, ipython, cookiecutter for `tailwind init`); `prod.txt` adds Gunicorn.
 - After changing requirements, rebuild the images (`make build`, then `make up`).
-- Vendored JS in `app/static/js/`: htmx 2.0.11 and its WebSocket extension (`htmx.ws.js`, htmx-ext-ws 2.0.4), FlyonUI (`flyonui.js`).
+- Vendored JS in `app/static/js/`: htmx 2.0.11 and its WebSocket extension (`htmx.ws.js`, htmx-ext-ws 2.0.4), FlyonUI (`flyonui.js`) and Notyf (`notyf.min.js`), copied from `theme/static_src/node_modules`. The app's own JS is `scripts.js`.
 
 ## Project structure
 
@@ -61,6 +61,15 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 - Cotton components live in `app/templates/cotton/` and are used as `<c-name>`.
 - The site's name is `settings.SITE_NAME`; templates show it with `{% site_name %}` (`custom_tags`), which needs no context.
 - Icons: Iconify via Tailwind classes such as `icon-[solar--home-2-linear]`; the class must appear literally in a template so Tailwind generates it.
+
+## Toasts
+
+Notyf toasts styled by FlyonUI: they need both `notyf/notyf.min.css` and FlyonUI's `flyonui/src/vendor/notyf.css`, imported in `theme/static_src/src/styles.css`. Two ways to show one:
+
+- From a view answering an htmx request: `utils.htmx.add_toast(response, message, level)` adds a `toast` event to `HX-Trigger` (keeping other events; `add_trigger()` adds any event).
+- Django messages (`messages.success(request, ...)`): `templates/toasts.html` (included in `base.html`) turns them into toasts on the next page.
+
+Levels are Django's: success and debug/info, warning, error.
 
 ## Error pages
 

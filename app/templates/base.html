@@ -21,6 +21,7 @@ context (no request, no user): nothing here may depend on it.
     <body>
         {% block content %}
         {% endblock %}
+        {% include 'toasts.html' %}
         {% include 'scripts.html' %}
         {% block scripts %}
         {% endblock %}
