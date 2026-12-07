@@ -2,13 +2,15 @@
 
 My personal and very opinionated Django boilerplate for quickly starting projects. It features:
 
+- [Django 6.1](https://www.djangoproject.com/), with built-in template partials
 - [Django Unfold Admin Panel](https://github.com/unfoldadmin/django-unfold)
 - [Django Simple History](https://github.com/jazzband/django-simple-history)
 - [Django Browser Reload](https://github.com/adamchainz/django-browser-reload)
 - [Django Tailwind](https://github.com/timonweb/django-tailwind) (with [FlyonUI](https://github.com/themeselection/flyonui))
 - [Django Cotton](https://github.com/wrabit/django-cotton)
 - [Django HTMX](https://github.com/adamchainz/django-htmx)
-- [Celery](https://github.com/celery/celery) with [Redis](https://redis.io/) for background tasks
+- [Celery](https://github.com/celery/celery) with [Redis](https://redis.io/) for background tasks (periodic tasks in `CELERY_BEAT_SCHEDULE`)
+- [Django Channels](https://channels.readthedocs.io/) for WebSockets
 - [PostgreSQL](https://www.postgresql.org/) database
 - Full Docker development environment with devcontainer support
 
@@ -120,6 +122,7 @@ docker compose --profile prod up -d
 ├── docker-compose.yml     # Docker compose configuration
 ├── Makefile               # Development commands
 ├── README.md              # This file
+├── CLAUDE.md              # Architecture and conventions (for AI assistants and contributors)
 └── .env.example           # Environment variables example
 ```
 

@@ -1,0 +1,47 @@
+# Django Boilerplate: context for AI assistants
+
+Starting point for Django web apps (Django 6.1, HTMX, django-cotton, FlyonUI + Tailwind 4, Channels, Celery, Docker). Read README.md for setup; this file covers how the code is organised and the conventions to follow.
+
+## Working rules
+
+- Do not push, and do not run destructive commands (`rm`, `docker rm`, volume removal, `prune`, `git stash`/`reset`, `make clean`, `docker compose down -v`) without asking first and saying what they affect.
+- Never print or copy `.env` (secrets) or database dumps.
+- Apply requested changes only where asked.
+- UI text is in English and goes through `{% translate %}` / `gettext`.
+
+## Running things
+
+Everything runs in Docker (`make up`). Container names start with `PROJECT_NAME` from `.env` (`app` by default). Run commands in the web container:
+
+```bash
+docker exec -w /app/app app_web python manage.py test        # whole suite
+docker exec -w /app/app app_web python manage.py makemigrations
+```
+
+Tests use a locmem cache, an in-memory channel layer and eager Celery (see the `TESTING` block at the end of `config/settings.py`).
+
+The dev `web` container runs the Tailwind watcher, so `app/theme/static/css/dist/styles.css` (committed) is rebuilt when templates change. Commit it together with the templates that need new classes.
+
+## Dependencies
+
+- `requirements/base.txt` holds everything the app needs to run (pinned, including transitive dependencies); `dev.txt` adds development tools (django-browser-reload, ipython, cookiecutter for `tailwind init`); `prod.txt` adds Gunicorn.
+- After changing requirements, rebuild the images (`make build`, then `make up`).
+- Vendored JS in `app/static/js/`: htmx 2.0.11 and its WebSocket extension (`htmx.ws.js`, htmx-ext-ws 2.0.4), FlyonUI (`flyonui.js`).
+
+## Project structure
+
+- `app/config/`: settings, URLs, ASGI/WSGI, Celery app, WebSocket routing.
+- `app/home/`: the home page.
+- `app/users/`: custom `User` model (email as the login field; `username` is generated on save).
+- `app/ws/`: WebSocket consumers (`/ws/test/` echo demo on the home page).
+- `app/templates/`: base layout and Cotton components (`app/templates/cotton/`).
+- `app/theme/`: Tailwind sources (`static_src/`) and build (django-tailwind).
+
+## Templates
+
+- Django 6 built-in partials: `{% partialdef name inline %}` and `"template.html#name"` (no extra package).
+- Cotton components live in `app/templates/cotton/` and are used as `<c-name>`.
+
+## Celery
+
+Periodic tasks are declared in code in `CELERY_BEAT_SCHEDULE` (settings) and run by the `celery_beat` container with Celery's default scheduler (state file in `/tmp`). There is no database scheduler: django-celery-beat does not support Django 6.1.

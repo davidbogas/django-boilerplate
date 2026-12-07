@@ -1,3 +1,5 @@
+import sys
+
 from pathlib import Path
 from decouple import config
 from django.templatetags.static import static
@@ -40,7 +42,6 @@ INSTALLED_APPS = [
     'tailwind',
     'django_cotton',
     'django_htmx',
-    'django_celery_beat',
 ]
 
 MIDDLEWARE = [
@@ -130,7 +131,7 @@ AUTH_USER_MODEL = 'users.User'
 
 # Internationalization
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'en'
 
 LANGUAGES= [
     ('en', 'English'),
@@ -194,8 +195,9 @@ INTERNAL_IPS = [
 CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://redis:6379/0')
 CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://redis:6379/0')
 
-# Celery beat
-CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+# Periodic tasks (run by the celery_beat container with the default scheduler), e.g.:
+# 'cleanup': {'task': 'app.tasks.cleanup', 'schedule': crontab(hour=3, minute=0)}
+CELERY_BEAT_SCHEDULE = {}
 
 # Celery timezone
 CELERY_TIMEZONE = 'UTC'
@@ -220,3 +222,12 @@ CHANNEL_LAYERS = {
         },
     },
 }
+
+
+# Tests: isolated in-memory cache and channel layer, Celery tasks run inline
+TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
+
+if TESTING:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+    CHANNEL_LAYERS = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}
+    CELERY_TASK_ALWAYS_EAGER = True

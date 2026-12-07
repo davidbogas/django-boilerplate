@@ -33,3 +33,10 @@ class CeleryTaskTests(TestCase):
             self.fail(f'The debug_task failed with delay: {e}')
 
 
+
+
+class HomeTests(TestCase):
+    def test_home_renders(self):
+        response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'js/htmx.min.js')
