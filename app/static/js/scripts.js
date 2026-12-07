@@ -107,7 +107,8 @@ document.body.addEventListener('htmx:afterSwap', (e) => {
 // Toasts ------------------------------------------------------------------------------
 //
 // Notyf, styled by FlyonUI (theme/static_src/src/styles.css imports both CSS files).
-// FlyonUI styles the success and error types; info and warning use the theme colours.
+// FlyonUI styles the success and error types; info and warning use the theme colours
+// (the icon sits on a light circle, like FlyonUI's own).
 
 const notyf = new Notyf({
   duration: 3500,
@@ -117,12 +118,12 @@ const notyf = new Notyf({
     {
       type: 'info',
       background: 'var(--color-info)',
-      icon: { className: 'icon-[solar--info-circle-bold] size-5', tagName: 'span', color: 'var(--color-info-content)' },
+      icon: { className: 'icon-[solar--info-circle-bold] size-5', tagName: 'span', color: 'var(--color-info)' },
     },
     {
       type: 'warning',
       background: 'var(--color-warning)',
-      icon: { className: 'icon-[solar--danger-triangle-bold] size-5', tagName: 'span', color: 'var(--color-warning-content)' },
+      icon: { className: 'icon-[solar--danger-triangle-bold] size-5', tagName: 'span', color: 'var(--color-warning)' },
     },
   ],
 });
