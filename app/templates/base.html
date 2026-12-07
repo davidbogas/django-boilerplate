@@ -32,6 +32,8 @@ all of it first (e.g. allauth/layouts/manage.html sets the page title).
         <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
         <script src="{% static 'js/htmx.min.js' %}" defer></script>
         <script src="{% static 'js/htmx.ws.js' %}" defer></script>
+        {# The app's font (declared in theme/static_src/src/styles.css): ask for it early #}
+        <link rel="preload" href="{% static 'fonts/inter-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
         <link rel="stylesheet" href="{% static 'css/style.css' %}">
         {% tailwind_css %}
         {% block head %}

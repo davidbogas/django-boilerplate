@@ -72,13 +72,17 @@ class ManifestStaticFilesTests(TestCase):
             }
             with override_settings(STATIC_ROOT=static_root, STORAGES=storages):
                 call_command('collectstatic', interactive=False, verbosity=0)
-                self.assertTrue((Path(static_root) / 'staticfiles.json').exists())
+                manifest = json.loads((Path(static_root) / 'staticfiles.json').read_text())['paths']
                 response = self.client.get('/')
+            # url() inside the CSS points to hashed names too (the font)
+            css = (Path(static_root) / manifest['css/dist/styles.css']).read_text()
+            self.assertRegex(css, r'url\("\.\./\.\./fonts/inter-latin-wght-normal\.[0-9a-f]{12}\.woff2"\)')
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
         self.assertRegex(html, r'/static/js/htmx\.min\.[0-9a-f]{12}\.js')
         self.assertRegex(html, r'/static/images/favicon\.[0-9a-f]{12}\.svg')
-        self.assertIsNone(re.search(r'/static/[^"]*?(?<!\.[0-9a-f]{12})\.(js|css|svg)"', html))
+        self.assertRegex(html, r'/static/fonts/inter-latin-wght-normal\.[0-9a-f]{12}\.woff2')
+        self.assertIsNone(re.search(r'/static/[^"]*?(?<!\.[0-9a-f]{12})\.(js|css|svg|woff2|png)"', html))
 
 
 class VendoredScriptsTests(SimpleTestCase):
