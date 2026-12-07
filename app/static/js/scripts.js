@@ -223,6 +223,128 @@ function connectLiveUpdates(attempt = 0) {
 document.addEventListener('DOMContentLoaded', () => connectLiveUpdates());
 window.addEventListener('online', () => refreshLiveRegions());
 
+
+// Notifications (notifications app) --------------------------------------------------------
+//
+// A new one comes over the live updates WebSocket: the bell gets the count, a toast shows
+// its title, and the notification list refreshes if it is open.
+
+document.addEventListener('live:notification', (e) => {
+  const badge = document.getElementById('notification-badge');
+  if (badge) {
+    badge.textContent = e.detail.unread || '';
+    badge.classList.toggle('hidden', !e.detail.unread);
+  }
+  showToast({ level: 'info', message: e.detail.title });
+  refreshLiveRegions('notifications');
+});
+
+// Push on this device: the settings page (#push-settings) and the invitation card
+// (<c-push-prompt>). Browsers ask for permission only after a click.
+
+const PUSH_PROMPT_DISMISSED = 'push-prompt-dismissed';
+
+function pushSupported() {
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+async function currentPushSubscription() {
+  const registration = await navigator.serviceWorker.ready;
+  return registration.pushManager.getSubscription();
+}
+
+function urlBase64ToUint8Array(base64) {
+  const padding = '='.repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+async function postJSON(url, data) {
+  const csrfToken = JSON.parse(document.body.getAttribute('hx-headers'))['X-CSRFToken'];
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+// Asks for permission and registers this device; false if the user says no
+async function enablePush({ vapidKey, subscribeUrl }) {
+  if (await Notification.requestPermission() !== 'granted') return false;
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(vapidKey),
+  });
+  await postJSON(subscribeUrl, subscription.toJSON());
+  return true;
+}
+
+async function renderPushSettings() {
+  const box = document.getElementById('push-settings');
+  if (!box || box.dataset.pushEnabled !== 'true') return;
+  const status = box.querySelector('[data-push-status]');
+  const show = (selector, visible) => box.querySelector(selector)?.classList.toggle('hidden', !visible);
+  if (!pushSupported()) {
+    status.textContent = box.dataset.textUnsupported;
+    return;
+  }
+  const subscribed = Boolean(await currentPushSubscription());
+  const denied = Notification.permission === 'denied';
+  status.textContent = denied ? box.dataset.textDenied : subscribed ? box.dataset.textOn : box.dataset.textOff;
+  show('[data-push-subscribe]', !subscribed && !denied);
+  show('[data-push-unsubscribe]', subscribed);
+  show('[data-push-test]', subscribed);
+}
+
+// The card shows only while this browser has not been asked yet
+async function renderPushPrompts() {
+  const prompts = document.querySelectorAll('[data-push-prompt]');
+  if (!prompts.length) return;
+  const ask = pushSupported() && Notification.permission === 'default'
+    && !localStorage.getItem(PUSH_PROMPT_DISMISSED) && !(await currentPushSubscription());
+  prompts.forEach((prompt) => prompt.classList.toggle('hidden', !ask));
+}
+
+function renderPush() {
+  renderPushSettings();
+  renderPushPrompts();
+}
+
+document.addEventListener('DOMContentLoaded', renderPush);
+document.body.addEventListener('htmx:afterSettle', renderPush);
+
+document.addEventListener('click', async (e) => {
+  const button = e.target.closest('[data-push-subscribe], [data-push-unsubscribe], [data-push-prompt-accept], [data-push-prompt-dismiss]');
+  if (!button) return;
+  const box = button.closest('#push-settings, [data-push-prompt]');
+  if ('pushPromptDismiss' in button.dataset) {
+    localStorage.setItem(PUSH_PROMPT_DISMISSED, '1');
+    box.classList.add('hidden');
+    return;
+  }
+  button.disabled = true;
+  try {
+    if ('pushUnsubscribe' in button.dataset) {
+      const subscription = await currentPushSubscription();
+      if (subscription) {
+        await postJSON(box.dataset.unsubscribeUrl, { endpoint: subscription.endpoint });
+        await subscription.unsubscribe();
+      }
+    } else if (await enablePush(box.dataset) && box.dataset.textDone) {
+      showToast({ level: 'success', message: box.dataset.textDone });
+    }
+  } catch (error) {
+    console.error(error);
+    showToast({ level: 'error', message: box.dataset.textError });
+  } finally {
+    button.disabled = false;
+    renderPush();
+  }
+});
+
 // FlyonUI ----------------------------------------------------------------------------
 //
 // Swapped content (pages and in-place updates) needs its FlyonUI components set up.

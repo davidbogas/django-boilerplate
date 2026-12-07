@@ -1,0 +1,9 @@
+{% load i18n %}{% autoescape off %}{{ notification.title }}
+
+{% if notification.body %}{{ notification.body }}
+
+{% endif %}{{ url }}
+
+--
+{% translate 'You received this email because of your notification settings.' %} {{ settings_url }}
+{% endautoescape %}

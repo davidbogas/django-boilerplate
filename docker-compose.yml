@@ -135,6 +135,8 @@ services:
       # Tasks may read or write uploaded files
       - media_data:/app/public/media
       - private_media_data:/app/private/media
+      # and render templates with {% static %}, which needs the manifest that web_prod's collectstatic writes
+      - static_data:/app/public/static:ro
     networks:
       - app_network
     restart: unless-stopped

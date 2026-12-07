@@ -35,7 +35,7 @@
                     </tr>
                     <tr>
                         <td align="center" style="padding:20px 16px;font-size:12px;line-height:1.6;color:#94a3b8;">
-                            {% blocktranslate %}You received this email because of your {{ site_name }} account.{% endblocktranslate %}
+                            {% block footer %}{% blocktranslate %}You received this email because of your {{ site_name }} account.{% endblocktranslate %}{% endblock footer %}
                         </td>
                     </tr>
                 </table>

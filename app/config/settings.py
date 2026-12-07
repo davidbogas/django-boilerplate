@@ -41,6 +41,12 @@ SITE_NAME = 'App Name'
 # Page background (base-100) of each FlyonUI theme, for the browser's bars (theme-color)
 THEME_COLORS = {'light': '#ffffff', 'dark': '#332e3c'}
 
+# Web Push notifications (notifications app): off while the keys are empty.
+# Make them with: python manage.py generate_vapid_keys
+VAPID_PUBLIC_KEY = config('VAPID_PUBLIC_KEY', default='')
+VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default='')
+VAPID_SUBJECT = config('VAPID_SUBJECT', default='mailto:admin@example.com')
+
 # Installable app (PWA): manifest from home.views.manifest, service worker from
 # home/templates/home/serviceworker.js. The icons are in static/images/icons/, made
 # with: python manage.py generate_pwa_icons <square png>
@@ -81,11 +87,13 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.humanize',
     'channels',
     # My apps
     'home',
     'ws',
     'users',
+    'notifications',
     'theme',
     # Third party apps
     'tailwind',
@@ -129,6 +137,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'notifications.context_processors.notifications',
             ],
             'libraries': {
                 'custom_tags': 'templatetags.custom_tags',

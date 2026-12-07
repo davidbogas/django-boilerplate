@@ -1,0 +1,28 @@
+{% load i18n %}
+{% comment %}
+Invitation to turn on push notifications on this device, with one click:
+    <c-push-prompt />
+Hidden until scripts.js knows that the browser has not been asked yet; "Not now"
+hides it on this device for good. Nothing while push is off on the server.
+{% endcomment %}
+{% if push_public_key %}
+    <div class="hidden" data-push-prompt
+        data-vapid-key="{{ push_public_key }}"
+        data-subscribe-url="{% url 'notifications:push_subscribe' %}"
+        data-text-done="{% translate 'Notifications are on for this device.' %}"
+        data-text-error="{% translate 'Could not turn on notifications. Try again in a moment.' %}">
+        <div class="flex flex-col gap-3 rounded-box bg-primary/10 p-4">
+            <div class="flex items-start gap-3">
+                <span class="icon-[solar--bell-bing-linear] mt-0.5 size-6 shrink-0 text-primary"></span>
+                <div>
+                    <p class="font-semibold">{% translate 'Turn on notifications?' %}</p>
+                    <p class="text-sm text-base-content/70">{% translate 'Get them on this device even when the app is closed.' %}</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" class="btn btn-text btn-sm" data-push-prompt-dismiss>{% translate 'Not now' %}</button>
+                <button type="button" class="btn btn-primary btn-sm" data-push-prompt-accept>{% translate 'Turn on' %}</button>
+            </div>
+        </div>
+    </div>
+{% endif %}

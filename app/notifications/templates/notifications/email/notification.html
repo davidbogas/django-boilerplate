@@ -1,0 +1,12 @@
+{% extends 'account/email/base.html' %}
+{% load i18n %}
+{# Sent by notifications.tasks.send_notification_email, in the recipient's language #}
+{% block title %}{{ notification.title }}{% endblock title %}
+{% block preheader %}{{ notification.body|truncatechars:120 }}{% endblock preheader %}
+{% block heading %}{{ notification.title }}{% endblock heading %}
+{% block content %}
+    {% if notification.body %}<p>{{ notification.body|linebreaksbr }}</p>{% endif %}
+    {% blocktranslate asvar label %}Open {{ site_name }}{% endblocktranslate %}
+    {% include 'account/email/_button.html' with url=url label=label %}
+{% endblock content %}
+{% block footer %}{% translate 'You received this email because of your notification settings.' %} <a href="{{ settings_url }}" style="color:#94a3b8;">{% translate 'Change them' %}</a>{% endblock footer %}

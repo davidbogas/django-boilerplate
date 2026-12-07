@@ -21,7 +21,18 @@ when the view gives a `back_url`, the site name otherwise.
                 {% endif %}
             </div>
         {% endpartialdef title %}
-        <div class="flex shrink-0 items-center gap-4">
+        <div class="flex shrink-0 items-center gap-2">
+            {# The bell, with the number of unread notifications (updated live by scripts.js) #}
+            {% partialdef bell inline %}
+                {% if request.user.is_authenticated %}
+                    <div id="navbar-bell" class="flex"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
+                        <c-link url="{% url 'notifications:list' %}" class="indicator btn btn-text btn-circle btn-sm" aria-label="{% translate 'Notifications' %}">
+                            <span id="notification-badge" class="indicator-item badge badge-primary badge-xs{% if not unread_notifications %} hidden{% endif %}">{{ unread_notifications|default:'' }}</span>
+                            <span class="icon-[solar--bell-linear] size-5"></span>
+                        </c-link>
+                    </div>
+                {% endif %}
+            {% endpartialdef bell %}
             {% partialdef user_menu inline %}
                 <div id="navbar-user" class="flex items-center gap-2"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
                     {% if request.user.is_staff %}
@@ -45,5 +56,6 @@ when the view gives a `back_url`, the site name otherwise.
 
 {% partialdef full_header %}
     {% partial title %}
+    {% partial bell %}
     {% partial user_menu %}
 {% endpartialdef full_header %}

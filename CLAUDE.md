@@ -28,6 +28,8 @@ The dev `web` container runs the Tailwind watcher, so `app/theme/static/css/dist
 
 The `prod` profile runs Gunicorn (`web_prod`), Daphne for `/ws/` (`ws_prod`), the Celery worker and beat, and nginx. The minified CSS is built into the image (Dockerfile); `web_prod` runs `collectstatic` and migrations on start. `.dockerignore` keeps `.env`, `.git`, uploads and `node_modules` out of the images: settings come from the environment (`env_file`). nginx (`compose/nginx/conf.d/default.conf`) listens on `127.0.0.1:${NGINX_PORT}` behind the server's reverse proxy; it passes on the proxy's `X-Forwarded-Proto`, re-resolves the app containers (`resolve`, so recreated containers are found) and sets the CSP from a `map` (`'unsafe-eval'` only under `/admin/`, for Unfold's Alpine.js). Django sets the other security headers itself; nginx adds `nosniff` only to the static and media files it serves. `make prod-local` runs this stack at http://localhost:8080 with the dev database (`compose/local-prod.yml` overrides the env); stop the dev services first. Logs go to the console (`LOGGING`, level from `LOG_LEVEL`), so `docker logs` shows errors with DEBUG off.
 
+`celery_prod` mounts the static volume read-only: tasks that render `{% static %}` (emails) need the manifest that `collectstatic` writes.
+
 When nginx cannot reach the app it shows `compose/nginx/errors/maintenance.html` (self-contained: inline styles, no Django or `/static/`; it polls `/healthz/` and reloads once the app and its database answer). The server's reverse proxy can use the same file (README). `proxy_connect_timeout` is 5 s so it appears at once.
 
 ## Settings and environment
@@ -61,7 +63,8 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 - `app/config/`: settings, URLs, ASGI/WSGI, Celery app, WebSocket routing.
 - `app/home/`: the home page and the installable app (manifest, service worker, offline page, `generate_pwa_icons`).
 - `app/users/`: custom `User` model (email as the login field; `username` is generated on save), the account page, the allauth adapter and the email task.
-- `app/ws/`: WebSocket consumers (`/ws/test/` echo demo on the home page).
+- `app/ws/`: WebSocket consumers (live updates at `/ws/updates/`, `/ws/test/` echo demo on the home page) and `realtime.py`.
+- `app/notifications/`: notifications (types, `notify()`, list, settings, email and Web Push).
 - `app/templates/`: base layout (`base.html`), the app shell (`app/`) and Cotton components (`cotton/`).
 - `app/utils/`: shared helpers: htmx responses (`htmx.py`), view decorators, the footer navigation (`navigation.py`), `safe_url()` and `safe_referer()` (`urls.py`), images, files and storage.
 - `app/theme/`: Tailwind sources (`static_src/`) and build (django-tailwind).
@@ -155,6 +158,16 @@ Pages of a signed-in user keep a WebSocket open (`/ws/updates/`, `ws.consumers.U
 - `refresh_live(user_ids, topic)` refreshes the users' regions that follow the topic. `refresh_on_change(Model, topic, users=lambda obj: [...])`, called after the model like `delete_files_on_change`, does it after every save or delete, from views, the admin or the shell. Many-to-many changes need their own `m2m_changed` receiver. Example: `User` → `account`, the home page's card.
 - Every region refreshes after a reconnection, when the browser comes back online, and on a page restored from history. The service worker never stores `?live=1`.
 - The echo demo on the home page (`/ws/test/`, htmx's ws extension) is separate.
+
+## Notifications
+
+`notifications.services.notify(kind, recipients, actor=None, channels=None, **context)` is the only way to send one. It stores a `Notification` per recipient (not the actor), written in the recipient's language (`notification_language`), and once the transaction commits updates their open pages (the bell's count and a toast, over the live updates WebSocket) and queues the email and push (Celery).
+
+- Types are registered in `notifications/types.py` (`NotificationType`: `key`, `label`, `description`, `render(recipient, actor, **context) -> Content(title, body, url)`, default `email`/`push`, `configurable`). `render()` runs in the recipient's language: `gettext`, not `gettext_lazy`. `url` is a page of the app. Only `test` exists: superusers send it to themselves from the settings, to check push.
+- Users switch email and push per type and channel in the notification settings (`NotificationSetting`, else the type's default). `channels={'push'}` replaces their choice.
+- Bell in the header (`bell` partial, `unread_notifications` from the context processor; a view that marks them read passes `0`). The list (`notifications:list`) marks them read on opening and refreshes live (topic `notifications`). The account page links to the settings.
+- Emails: `notifications/email/notification.html` (extends the account emails' `base.html`, its own `footer` block), links built with `SITE_URL`.
+- Web Push: VAPID keys from the env (`generate_vapid_keys`; without them push is off and its UI hidden). One `PushSubscription` per device; the push task forgets those the push service rejects (404/410). The service worker shows the notification (badge: the monochrome icon) and a click opens its page. `<c-push-prompt />` invites to turn it on with one click while the browser has not been asked (now on the list page); the settings page turns it on or off for this device.
 
 ## Redis, Celery and Channels
 

@@ -13,6 +13,7 @@ My personal and very opinionated Django boilerplate for quickly starting project
 - Image uploads shrunk and compressed on save (Pillow), private files served by permission-checking views
 - [Celery](https://github.com/celery/celery) with [Redis](https://redis.io/) for background tasks (periodic tasks in `CELERY_BEAT_SCHEDULE`)
 - [Django Channels](https://channels.readthedocs.io/) for WebSockets: pages refresh the regions that a change affects, live
+- Notifications: in-app list with a live bell, email and Web Push, per-user settings
 - Installable app (PWA): manifest, icons made from one PNG, and a service worker that keeps the pages seen for when there is no connection
 - [PostgreSQL](https://www.postgresql.org/) database
 - Full Docker development environment with devcontainer support
@@ -120,6 +121,7 @@ The project includes a Makefile with useful commands:
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP server (port 587 by default) |
 | `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT` | STARTTLS (default, port 587) or implicit TLS (port 465, with `EMAIL_USE_TLS=False`); timeout 10 s |
 | `DEFAULT_FROM_EMAIL`, `SERVER_EMAIL` | Sender of the emails; default `SITE_NAME <noreply@localhost>` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push; off while the keys are empty. Make them with `docker exec -w /app/app app_web python manage.py generate_vapid_keys` and keep the private one secret. The subject is a `mailto:` or `https:` contact for the push services |
 
 ## App name and icons
 
@@ -173,6 +175,7 @@ To try the production stack on your machine first, run `make prod-local` (http:/
 │   ├── config/            # Django settings and configuration
 │   ├── home/              # Home page, installable app (manifest, service worker, offline page)
 │   ├── users/             # Custom user model, account page, allauth adapter
+│   ├── notifications/     # Notifications: list, settings, email and Web Push
 │   ├── utils/             # Shared helpers (htmx responses, navigation…)
 │   ├── ws/                # WebSocket consumers
 │   ├── templates/         # Base layout, app shell, Cotton components, allauth overrides

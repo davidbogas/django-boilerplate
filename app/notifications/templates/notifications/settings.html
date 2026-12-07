@@ -1,0 +1,72 @@
+{% extends 'app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+{% partialdef app_content inline %}
+<c-frame>
+    <section class="flex flex-col gap-6 p-4">
+        {# Push on this device: scripts.js shows its state and the right buttons #}
+        <div id="push-settings" class="flex flex-col gap-3 rounded-box bg-base-200 p-4"
+            data-push-enabled="{{ push_enabled|yesno:'true,false' }}"
+            data-vapid-key="{{ push_public_key }}"
+            data-subscribe-url="{% url 'notifications:push_subscribe' %}"
+            data-unsubscribe-url="{% url 'notifications:push_unsubscribe' %}"
+            data-text-on="{% translate 'On for this device.' %}"
+            data-text-off="{% translate 'Get notified on this device even when the app is closed.' %}"
+            data-text-denied="{% translate 'Notifications are blocked for this site. Allow them in the browser settings to turn them on.' %}"
+            data-text-unsupported="{% translate 'This browser cannot get push notifications. On iPhone, add the app to the home screen first.' %}"
+            data-text-error="{% translate 'Could not turn on notifications. Try again in a moment.' %}">
+            <div class="flex items-start gap-3">
+                <span class="icon-[solar--smartphone-linear] mt-0.5 size-5 shrink-0"></span>
+                <div>
+                    <h2 class="font-semibold">{% translate 'Push notifications' %}</h2>
+                    <p class="text-sm text-base-content/70" data-push-status>
+                        {% if not push_enabled %}{% translate 'Push notifications are not set up on this server.' %}{% endif %}
+                    </p>
+                </div>
+            </div>
+            {% if push_enabled %}
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary btn-sm hidden" data-push-subscribe>
+                        <span class="icon-[solar--bell-linear] size-4"></span>{% translate 'Turn on for this device' %}
+                    </button>
+                    <button type="button" class="btn btn-soft btn-sm hidden" data-push-unsubscribe>{% translate 'Turn off for this device' %}</button>
+                    {% if request.user.is_superuser %}
+                        <button type="button" class="btn btn-text btn-sm hidden" data-push-test hx-post="{% url 'notifications:send_test' %}" hx-swap="none">
+                            {% translate 'Send me a test' %}
+                        </button>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <h2 class="font-semibold">{% translate 'What to notify' %}</h2>
+            {% if types %}
+                <ul class="flex flex-col divide-y divide-base-content/10 rounded-box bg-base-200">
+                    {% for type, channels in types %}
+                        <li class="flex items-center justify-between gap-4 p-3">
+                            <div class="min-w-0">
+                                <p>{{ type.label }}</p>
+                                <p class="text-sm text-base-content/60">{{ type.description }}</p>
+                            </div>
+                            <div class="flex shrink-0 gap-3">
+                                {% for channel, label, enabled in channels %}
+                                    <label class="flex flex-col items-center gap-1 text-xs text-base-content/60">
+                                        <input type="checkbox" class="switch switch-primary switch-sm" name="enabled"{% if enabled %} checked{% endif %}
+                                            hx-post="{% url 'notifications:toggle_channel' type.key channel %}" hx-trigger="change" hx-swap="none">
+                                        {{ label }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-sm text-base-content/60">{% translate 'There is nothing to choose yet.' %}</p>
+            {% endif %}
+        </div>
+    </section>
+</c-frame>
+{% endpartialdef app_content %}
+{% endblock content %}

@@ -120,6 +120,9 @@ def service_worker(request):
         'precache': json.dumps([static(path) for path in PRECACHE_STATIC]),
         'static_url': settings.STATIC_URL,
         'media_url': settings.MEDIA_URL,
+        'site_name': settings.PWA['name'],
+        'icon_url': static('images/icons/icon-192x192.png'),
+        'badge_url': static('images/icons/icon-monochrome-192x192.png'),
     }
     response = render(request, 'home/serviceworker.js', context, content_type='application/javascript')
     response['Service-Worker-Allowed'] = '/'

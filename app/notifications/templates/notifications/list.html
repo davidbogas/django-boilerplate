@@ -1,0 +1,40 @@
+{% extends 'app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+{% partialdef app_content inline %}
+<c-frame>
+    <section class="flex flex-col gap-4 p-4">
+        <c-push-prompt />
+        {# New notifications appear by themselves (live:notification in scripts.js) #}
+        {% partialdef live inline %}
+            <c-live topics="notifications" url="{% url 'notifications:list' %}">
+                {% if notifications %}
+                    <ul class="flex flex-col divide-y divide-base-content/10 overflow-hidden rounded-box bg-base-200">
+                        {% for notification in notifications %}
+                            <li>
+                                {% if notification.url %}
+                                    <c-link url="{{ notification.url }}" class="block hover:bg-base-300">{% include 'notifications/_item.html' %}</c-link>
+                                {% else %}
+                                    {% include 'notifications/_item.html' %}
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="py-10 text-center text-base-content/60">{% translate 'No notifications yet.' %}</p>
+                {% endif %}
+            </c-live>
+            {% if request.GET.live %}
+                {# Read now: the bell loses its count too #}
+                {% include 'app/header.html#bell' with swap_oob=True unread_notifications=0 %}
+            {% endif %}
+        {% endpartialdef live %}
+        <c-link url="{% url 'notifications:settings' %}" class="btn btn-text self-center">
+            <span class="icon-[solar--tuning-2-linear] size-5"></span>
+            {% translate 'Notification settings' %}
+        </c-link>
+    </section>
+</c-frame>
+{% endpartialdef app_content %}
+{% endblock content %}

@@ -11,6 +11,7 @@
 //   (utils.storage) are neither pages nor static files: they are never stored.
 // - Stored pages are dropped on the sign in, sign up and sign out pages, and when the
 //   session has expired, so another user on the same device never sees them.
+// - Push notifications (notifications app) are shown here, and a click opens their page.
 //
 // Rendered by home.views.service_worker. Its version changes with this file, the
 // offline page and the precached files, which replaces the old caches.
@@ -164,3 +165,37 @@ async function storePage(key, response) {
     const cache = await caches.open(PAGES_CACHE);
     await cache.put(key, new Response(html, { status: 200, headers }));
 }
+
+
+// Push notifications (notifications.tasks.send_notification_push) ----------------------
+
+self.addEventListener('push', (event) => {
+    let data = {};
+    try {
+        data = event.data ? event.data.json() : {};
+    } catch (error) {
+        data = { title: event.data.text() };
+    }
+    event.waitUntil(self.registration.showNotification(data.title || '{{ site_name|escapejs }}', {
+        body: data.body || '',
+        tag: data.tag,
+        icon: '{{ icon_url }}',
+        badge: '{{ badge_url }}',  // Android shows its shape in the status bar
+        data: { url: data.url || '/' },
+    }));
+});
+
+// Opens the notification's page in a window of the app, or in a new one
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const url = new URL(event.notification.data.url, self.location.origin).href;
+    event.waitUntil((async () => {
+        const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const client = windows.find((c) => new URL(c.url).origin === self.location.origin);
+        if (client) {
+            await client.focus();
+            return client.navigate(url);
+        }
+        return self.clients.openWindow(url);
+    })());
+});

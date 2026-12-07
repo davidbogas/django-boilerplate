@@ -1,0 +1,21 @@
+{% load humanize %}
+{# One notification in the list (notifications/list.html); unread ones stand out the first time #}
+<div class="flex items-start gap-3 p-3{% if not notification.is_read %} bg-primary/5{% endif %}">
+    {% if notification.actor %}
+        <c-avatar :user="notification.actor" size="size-9" text="text-sm" />
+    {% else %}
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <span class="icon-[solar--bell-linear] size-5"></span>
+        </span>
+    {% endif %}
+    <div class="min-w-0 flex-1">
+        <p class="{% if not notification.is_read %}font-semibold{% endif %}">{{ notification.title }}</p>
+        {% if notification.body %}
+            <p class="text-sm text-base-content/70">{{ notification.body }}</p>
+        {% endif %}
+        <p class="mt-0.5 text-xs text-base-content/50">{{ notification.created_at|naturaltime }}</p>
+    </div>
+    {% if not notification.is_read %}
+        <span class="mt-2 size-2 shrink-0 rounded-full bg-primary"></span>
+    {% endif %}
+</div>

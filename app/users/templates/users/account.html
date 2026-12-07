@@ -77,6 +77,12 @@
                     {% translate 'Password' %}
                 </c-link>
             </li>
+            <li>
+                <c-link url="{% url 'notifications:settings' %}">
+                    <span class="icon-[solar--bell-linear] size-5"></span>
+                    {% translate 'Notifications' %}
+                </c-link>
+            </li>
         </ul>
 
         {# A whole page load: nothing of the signed-in session stays on screen #}
