@@ -180,6 +180,18 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / '../public/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
+# With DEBUG off, collectstatic names each file after a hash of its content
+# (scripts.3f2a….js), so nginx can cache them forever (immutable) and every deploy
+# changes the URL of what changed. Always link them with {% static %} / static().
+# In development (and tests), plain names.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.'
+        + ('StaticFilesStorage' if DEBUG else 'ManifestStaticFilesStorage'),
+    },
+}
+
 # Media files (uploaded by users)
 
 MEDIA_URL = '/media/'
@@ -201,9 +213,8 @@ UNFOLD = {
     'SITE_FAVICONS': [
         {
             'rel': 'icon',
-            'sizes': '32x32',
             'type': 'image/svg+xml',
-            'href': lambda request: static('favicon.svg'),
+            'href': lambda request: static('images/favicon.svg'),
         },
     ],
 }
@@ -279,4 +290,5 @@ if TESTING:
     CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
     CHANNEL_LAYERS = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}
     CELERY_TASK_ALWAYS_EAGER = True
+    STORAGES['staticfiles']['BACKEND'] = 'django.contrib.staticfiles.storage.StaticFilesStorage'  # No manifest needed
     LOGGING['root']['level'] = LOGGING['loggers']['django']['level'] = 'ERROR'  # No 404/403 warnings

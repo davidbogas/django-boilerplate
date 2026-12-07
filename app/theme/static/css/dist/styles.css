@@ -348,6 +348,81 @@
   :where(.menu li) .badge {
     justify-self: flex-end;
   }
+  .link {
+    --link-color: var(--color-base-content);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    .link {
+      --link-color: color-mix(in oklab, var(--color-base-content) 80%, #0000);
+    }
+  }
+  .link {
+    display: inline-block;
+    cursor: pointer;
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+    text-decoration-line: underline;
+    color: var(--link-color);
+  }
+  .link:hover {
+    color: var(--link-color);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    .link:hover {
+      color: color-mix(in oklab, var(--link-color) 80%, #000);
+    }
+  }
+  .link:focus {
+    --tw-outline-style: none;
+    outline-style: none;
+  }
+  .link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .link.disabled, .link[disabled], .link:disabled {
+    pointer-events: none;
+    opacity: 50%;
+  }
+  .link:where(.link-hover) {
+    text-decoration-line: none;
+  }
+  @media (hover:hover) {
+    @media (hover: hover) {
+      .link:where(.link-hover):hover {
+        text-decoration-line: underline;
+      }
+    }
+  }
+  .link:where(.link-animated) {
+    position: relative;
+    text-decoration-line: none;
+  }
+  .link:where(.link-animated)::before {
+    content: var(--tw-content);
+    content: var(--tw-content);
+    pointer-events: none;
+    position: absolute;
+    inset-inline-start: calc(0.25rem * 0);
+    bottom: calc(0.25rem * 0);
+    height: 1px;
+    width: 100%;
+    background-color: currentColor;
+    transition-property: transform, translate, scale, rotate;
+    transition-timing-function: var(--ease-in-out);
+    transition-duration: 300ms;
+    --tw-duration: 300ms;
+    --tw-ease: var(--ease-in-out);
+    --tw-content: '';
+  }
+  .link:where(.link-animated)::before {
+    transform-origin: 100% 50%;
+    transform: scale3d(0, 1, 1);
+  }
+  .link:where(.link-animated):hover::before {
+    transform-origin: 0% 50%;
+    transform: scale3d(1, 1, 1);
+  }
   .tabs-lifted > .tab:focus-visible {
     border-end-end-radius: 0;
     border-end-start-radius: 0;

@@ -1,11 +1,15 @@
 import json
 import os
+import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from decouple import config
-from django.test import SimpleTestCase
+from django.conf import settings
+from django.core.management import call_command
+from django.test import SimpleTestCase, TestCase, override_settings
 
 APP_DIR = Path(__file__).resolve().parent.parent
 
@@ -55,3 +59,23 @@ class SecuritySettingsTests(SimpleTestCase):
         development = load_settings(names, ON_PRODUCTION='False')
         self.assertIsNone(development['SECURE_PROXY_SSL_HEADER'])
         self.assertIsNone(development['SESSION_COOKIE_SECURE'])
+
+
+class ManifestStaticFilesTests(TestCase):
+    """Production static files: hashed names, and no reference to a missing file (which breaks collectstatic)."""
+
+    def test_collectstatic_and_pages_use_hashed_names(self):
+        with tempfile.TemporaryDirectory() as static_root:
+            storages = {
+                **settings.STORAGES,
+                'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'},
+            }
+            with override_settings(STATIC_ROOT=static_root, STORAGES=storages):
+                call_command('collectstatic', interactive=False, verbosity=0)
+                self.assertTrue((Path(static_root) / 'staticfiles.json').exists())
+                response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertRegex(html, r'/static/js/htmx\.min\.[0-9a-f]{12}\.js')
+        self.assertRegex(html, r'/static/images/favicon\.[0-9a-f]{12}\.svg')
+        self.assertIsNone(re.search(r'/static/[^"]*?(?<!\.[0-9a-f]{12})\.(js|css|svg)"', html))
