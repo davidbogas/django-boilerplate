@@ -1,7 +1,12 @@
-from django.db import models
-from django.contrib.auth.models import AbstractUser, BaseUserManager
-from django.utils.translation import gettext_lazy as _
 import hashlib
+
+from django.contrib.auth.models import AbstractUser, BaseUserManager
+from django.db import models
+from django.utils.translation import gettext_lazy as _
+
+from utils.files import delete_files_on_change
+from utils.images import MAX_UPLOAD_BYTES, OptimizedImageField
+from utils.validators import MaxFileSizeValidator
 
 
 class UserManager(BaseUserManager):
@@ -23,6 +28,11 @@ class UserManager(BaseUserManager):
 
 class User(AbstractUser):
     email = models.EmailField(unique=True)
+    # Square, 512 px, WebP (utils/images.py); the old file is deleted when it changes
+    avatar = OptimizedImageField(
+        _('Avatar'), upload_to='avatars/', blank=True, max_size=512, crop=True,
+        validators=[MaxFileSizeValidator(MAX_UPLOAD_BYTES)],
+    )
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
@@ -44,3 +54,6 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
+delete_files_on_change(User, 'avatar')

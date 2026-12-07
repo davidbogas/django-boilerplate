@@ -10,6 +10,7 @@ My personal and very opinionated Django boilerplate for quickly starting project
 - [Django Cotton](https://github.com/wrabit/django-cotton)
 - [Django HTMX](https://github.com/adamchainz/django-htmx): pages swap inside an app shell, with native View Transitions
 - [django-allauth](https://allauth.org/): email-only accounts, emails sent with Celery
+- Image uploads shrunk and compressed on save (Pillow), private files served by permission-checking views
 - [Celery](https://github.com/celery/celery) with [Redis](https://redis.io/) for background tasks (periodic tasks in `CELERY_BEAT_SCHEDULE`)
 - [Django Channels](https://channels.readthedocs.io/) for WebSockets
 - [PostgreSQL](https://www.postgresql.org/) database

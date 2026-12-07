@@ -30,8 +30,8 @@ when the view gives a `back_url`, the site name otherwise.
                         </a>
                     {% endif %}
                     {% if request.user.is_authenticated %}
-                        <c-link url="{% url 'users:account' %}" class="btn btn-text btn-circle btn-sm" aria-label="{% translate 'Account' %}">
-                            <span class="icon-[solar--user-circle-linear] size-6"></span>
+                        <c-link url="{% url 'users:account' %}" class="flex" aria-label="{% translate 'Account' %}">
+                            <c-avatar :user="request.user" size="size-8" text="text-sm" />
                         </c-link>
                     {% else %}
                         {# The sign-in pages are outside the app shell: a whole page load #}

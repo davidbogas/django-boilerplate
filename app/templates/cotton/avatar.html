@@ -1,0 +1,11 @@
+<c-vars user size="size-10" text="text-base" />
+{# A user's avatar, or the first letter of their email on a plain circle #}
+<span class="avatar{% if not user.avatar %} avatar-placeholder{% endif %}">
+    <span class="{{ size }} rounded-full{% if not user.avatar %} bg-neutral text-neutral-content{% endif %}">
+        {% if user.avatar %}
+            <img src="{{ user.avatar.url }}" alt="">
+        {% else %}
+            <span class="{{ text }} uppercase">{{ user.email|first }}</span>
+        {% endif %}
+    </span>
+</span>

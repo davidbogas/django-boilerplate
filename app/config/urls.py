@@ -1,7 +1,6 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.contrib.staticfiles.urls import staticfiles_urlpatterns
 from django.urls import include, path
 
 urlpatterns = [
@@ -20,7 +19,6 @@ if settings.DEBUG:
         path('__emails__/', email_preview.index, name='email_preview_index'),
         path('__emails__/<str:name>/', email_preview.preview, name='email_preview'),
     ]
-
-if settings.ON_PRODUCTION:
-    urlpatterns += staticfiles_urlpatterns()
+    # Uploaded files (nginx serves them in production)
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+

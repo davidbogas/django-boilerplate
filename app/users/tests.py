@@ -1,9 +1,13 @@
 import re
+import tempfile
+from io import BytesIO
 
 from django import forms
 from django.core import mail
 from django.template import Context, Template
-from django.test import RequestFactory, TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import RequestFactory, TestCase, override_settings
+from PIL import Image
 
 from . import email_preview
 from .adapter import serialize_email
@@ -139,3 +143,52 @@ class AddClassTests(TestCase):
 
         html = Template("{% load custom_tags %}{{ form.name|add_class:'input' }}").render(Context({'form': Form()}))
         self.assertTrue(re.search(r'class="grow input"', html), html)
+
+
+class AvatarViewTests(TestCase):
+    def setUp(self):
+        media = tempfile.TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        self.enterContext(override_settings(MEDIA_ROOT=media.name))
+        self.user = User.objects.create_user('someone@example.com', PASSWORD)
+        self.client.force_login(self.user)
+
+    def photo(self):
+        output = BytesIO()
+        Image.new('RGB', (800, 600), 'green').save(output, 'JPEG')
+        return SimpleUploadedFile('me.jpg', output.getvalue(), 'image/jpeg')
+
+    def test_upload(self):
+        response = self.client.post('/account/avatar/', {'avatar': self.photo()}, headers=HTMX)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.avatar.name.endswith('.webp'))
+        html = response.content.decode()
+        self.assertIn('id="avatar"', html)
+        # The header's avatar too
+        self.assertRegex(html, r'id="navbar-user"[^>]*hx-swap-oob="true"')
+        self.assertIn(self.user.avatar.url, html)
+        self.assertIn('Avatar updated', response['HX-Trigger'])
+
+    def test_invalid_file_keeps_the_saved_avatar(self):
+        self.client.post('/account/avatar/', {'avatar': self.photo()}, headers=HTMX)
+        self.user.refresh_from_db()
+        saved = self.user.avatar.url
+        response = self.client.post('/account/avatar/', {
+            'avatar': SimpleUploadedFile('notes.jpg', b'not an image', 'image/jpeg'),
+        }, headers=HTMX)
+        html = response.content.decode()
+        self.assertIn('text-error', html)
+        self.assertIn(saved, html)  # Not the rejected file
+        self.assertNotIn('HX-Trigger', response)
+
+    def test_remove(self):
+        self.client.post('/account/avatar/', {'avatar': self.photo()}, headers=HTMX)
+        response = self.client.post('/account/avatar/', {'remove': '1'}, headers=HTMX)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.avatar)
+        self.assertIn('avatar-placeholder', response.content.decode())
+
+    def test_post_only_and_signed_in(self):
+        self.assertEqual(self.client.get('/account/avatar/').status_code, 405)
+        self.client.logout()
+        self.assertEqual(self.client.post('/account/avatar/').status_code, 302)

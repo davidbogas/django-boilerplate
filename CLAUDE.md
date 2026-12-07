@@ -42,6 +42,14 @@ With `DEBUG` off, static files use `ManifestStaticFilesStorage`: `collectstatic`
 
 Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE_MEDIA_ROOT` (`private/media/`). In development both folders are bind-mounted from the repo (their contents are ignored by git); in production they are the `media_data` and `private_media_data` volumes. Either way they survive rebuilds.
 
+- Images: `utils.images.OptimizedImageField(max_size=..., image_format='WEBP', quality=80, crop=False)` optimizes each new upload on save (files already stored are left alone) with `optimize_image()`: fits the box, or fills and crops it with `crop=True`; never enlarges; applies the EXIF rotation and drops the rest of the metadata (keeps the colour profile); WEBP, AVIF, JPEG or PNG. Big JPEGs are decoded at a reduced scale.
+- Size limit: `utils.validators.MaxFileSizeValidator(bytes)` (serializable, for model fields; `MAX_UPLOAD_BYTES` = 50 MB for images). nginx accepts bodies up to 55 MB (`client_max_body_size`).
+- `utils.files.delete_files_on_change(Model, 'field', ...)` (call it after the model) removes a file from storage when it is replaced or cleared, or its object deleted, once the transaction commits.
+- Private files: `FileField(storage=utils.storage.private_storage)`. They have no URL (`url()` raises); a view checks permissions and returns `serve_private_file(obj.field)`.
+- After an invalid ModelForm with an uploaded file, the rejected file is already on the instance: `instance.refresh_from_db(fields=['field'])` before rendering (see `users.views.avatar`).
+- `User.avatar`: square 512 px WebP, edited on the account page; `<c-avatar :user="user" size="size-10" />` shows it, or the email's first letter.
+- In development Django serves `/media/` (`config/urls.py`, with `DEBUG`); in production nginx does.
+
 ## Dependencies
 
 - `requirements/base.txt` holds everything the app needs to run (pinned, including transitive dependencies); `dev.txt` adds development tools (django-browser-reload, ipython, cookiecutter for `tailwind init`); `prod.txt` adds Gunicorn.

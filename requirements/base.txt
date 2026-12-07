@@ -29,6 +29,7 @@ Incremental==24.11.0
 kombu==5.7.0
 msgpack==1.2.4
 packaging==26.4
+pillow==13.0.0
 prompt_toolkit==3.0.53
 psycopg2==2.9.13
 pycparser==3.12

@@ -1,14 +1,39 @@
 {% extends 'app/base.html' %}
-{% load i18n %}
+{% load i18n custom_tags %}
 
 {% block content %}
 {% partialdef app_content inline %}
 <c-frame>
     <section class="flex flex-col gap-6 p-4">
-        <div>
-            <p class="text-sm text-base-content/60">{% translate 'Signed in as' %}</p>
-            <p class="text-lg font-semibold break-all">{{ request.user.email }}</p>
-        </div>
+        {% partialdef avatar inline %}
+            <div id="avatar" class="flex items-center gap-4">
+                <c-avatar :user="request.user" size="size-20" text="text-3xl" />
+                <div class="flex min-w-0 flex-col gap-2">
+                    <p class="text-lg font-semibold break-all">{{ request.user.email }}</p>
+                    {# Sent as soon as a file is chosen; the answer replaces this section #}
+                    <form hx-post="{% url 'users:avatar' %}" hx-encoding="multipart/form-data" hx-trigger="change"
+                        hx-target="#avatar" hx-swap="outerHTML" class="flex flex-wrap items-center gap-2">
+                        <label class="btn btn-soft btn-primary btn-sm">
+                            <span class="icon-[solar--camera-linear] size-4"></span>
+                            {% if request.user.avatar %}{% translate 'Change photo' %}{% else %}{% translate 'Add photo' %}{% endif %}
+                            {{ avatar_form.avatar|add_class:'hidden' }}
+                        </label>
+                        {% if request.user.avatar %}
+                            <button type="button" class="btn btn-text btn-sm" hx-post="{% url 'users:avatar' %}" hx-vals='{"remove": "1"}'
+                                hx-target="#avatar" hx-swap="outerHTML" hx-confirm="{% translate 'Remove your photo?' %}" data-confirm-label="{% translate 'Remove' %}" data-confirm-danger>
+                                {% translate 'Remove' %}
+                            </button>
+                        {% endif %}
+                    </form>
+                    {% for error in avatar_form.avatar.errors %}
+                        <p class="text-sm text-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            </div>
+            {% if swap_header %}
+                {% include 'app/header.html#user_menu' with swap_oob=True %}
+            {% endif %}
+        {% endpartialdef avatar %}
 
         <ul class="menu w-full gap-1 rounded-box bg-base-200 p-2">
             <li>
