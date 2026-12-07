@@ -1,7 +1,8 @@
 {% load custom_tags %}
 {% comment %}
 Wraps a page's content (its `app_content` partial). In HTMX page navigations it
-also sends the page title, the header and the footer (out of band) and the toasts.
+also sends the page title, the header, the side menu and the footer (out of band)
+and the toasts.
 {% endcomment %}
 {% if page_swap %}
     <title>{% include 'title.html' %}</title>
@@ -11,6 +12,7 @@ also sends the page title, the header and the footer (out of band) and the toast
     {{ slot }}
 </div>
 {% if page_swap %}
+    {% include 'app/sidebar.html' with swap_oob=True %}
     {% include 'app/footer.html' with swap_oob=True %}
     {% include 'toasts.html' %}
 {% endif %}

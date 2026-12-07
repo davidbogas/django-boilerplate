@@ -18,7 +18,7 @@ from django_htmx.middleware import HtmxDetails
 
 from .decorators import htmx_view
 from .htmx import add_toast, add_trigger, htmx_target_id, is_page_swap, navigate, refuse, render_page
-from .navigation import footer_items
+from .navigation import nav_items
 from .urls import safe_referer, safe_url
 
 
@@ -193,25 +193,25 @@ class SafeUrlTests(SimpleTestCase):
         self.assertEqual(safe_url(request, None, '/'), '/')
 
 
-class FooterTests(SimpleTestCase):
+class NavigationTests(SimpleTestCase):
     def test_items_know_the_current_page(self):
-        items = footer_items('/')
+        items = nav_items('/')
         self.assertEqual(items[0]['url'], '/')
         self.assertTrue(items[0]['active'])
-        self.assertFalse(footer_items('/elsewhere/')[0]['active'])
+        self.assertFalse(nav_items('/elsewhere/')[0]['active'])
 
     def test_direction_follows_the_screen_order(self):
         nav = [
             {'url_name': 'home:home', 'icon': '', 'label': 'A'},
             {'url_name': 'home:healthz', 'icon': '', 'label': 'B'},
         ]
-        with mock.patch('utils.navigation.FOOTER_NAV', nav):
-            first, second = footer_items('/')
+        with mock.patch('utils.navigation.NAV_ITEMS', nav):
+            first, second = nav_items('/')
             self.assertEqual(second['direction'], 'left')
-            first, second = footer_items('/healthz/')
+            first, second = nav_items('/healthz/')
             self.assertEqual(first['direction'], 'right')
-            # From a page outside the footer, pages slide in from the left
-            self.assertEqual({item['direction'] for item in footer_items('/other/')}, {'right'})
+            # From a page outside the navigation, pages slide in from the left
+            self.assertEqual({item['direction'] for item in nav_items('/other/')}, {'right'})
 
 
 class HeaderTests(SimpleTestCase):

@@ -56,12 +56,16 @@ class CeleryTaskTests(TestCase):
 
 
 class HomeTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_user(email='ana@example.com', password='x', name='Ana'))
+
     def test_home_renders_in_the_app_shell(self):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'js/htmx.min.js')
         self.assertContains(response, 'id="app-content"')
         self.assertContains(response, 'id="footer"')
+        self.assertContains(response, 'id="sidebar"')  # The navigation on wide screens
         self.assertContains(response, '<title>App Name</title>', html=False)
         # Every htmx request carries the CSRF token
         self.assertContains(response, 'hx-headers:inherited=\'{"X-CSRFToken": "')
@@ -94,6 +98,7 @@ class HomeTests(TestCase):
         self.assertIn('<title>App Name</title>', html)
         self.assertIn('id="navbar-title" class="flex min-w-0 flex-1 items-center gap-2" hx-swap-oob="true"', html)
         self.assertRegex(html, r'<footer id="footer"[^>]* hx-swap-oob="true"')
+        self.assertRegex(html, r'<aside id="sidebar"[^>]* hx-swap-oob="true"')
 
     def test_other_htmx_requests_get_the_whole_page_without_out_of_band_parts(self):
         # e.g. htmx restoring the history into the shell: a page like any other
@@ -101,6 +106,30 @@ class HomeTests(TestCase):
         html = response.content.decode()
         self.assertIn('id="app-content"', html)
         self.assertNotIn('hx-swap-oob', html)
+
+
+class LandingTests(TestCase):
+    def test_visitors_get_the_landing_page_outside_the_app_shell(self):
+        response = self.client.get('/')
+        self.assertTemplateUsed(response, 'home/landing.html')
+        self.assertNotContains(response, 'id="app-content"')
+        self.assertNotContains(response, 'data-live-url')
+        self.assertContains(response, 'href="/accounts/signup/"')
+        self.assertContains(response, 'href="/accounts/login/"')
+        self.assertIn('HX-Request', response['Vary'])
+
+    def test_no_sign_up_link_while_sign_ups_are_closed(self):
+        from siteconfig.models import SiteConfiguration
+        config = SiteConfiguration.get_solo()
+        config.signups_open = False
+        config.save()
+        self.assertNotContains(self.client.get('/'), 'href="/accounts/signup/"')
+
+    def test_htmx_navigation_loads_it_as_a_whole_page(self):
+        # e.g. the home link of an app page whose session has expired
+        response = self.client.get('/', headers={'HX-Request': 'true', 'HX-Target': 'div#app-content'})
+        self.assertEqual(response['HX-Redirect'], '/')
+        self.assertEqual(response.content, b'')
 
 
 class ErrorPagesTests(TestCase):

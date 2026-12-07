@@ -35,6 +35,15 @@ PRECACHE_STATIC = [
 
 @htmx_view
 def home(request):
+    """
+    The app's home for signed-in users. Everyone else gets the landing page, a
+    website page outside the app shell (templates/site/base.html).
+    """
+    if not request.user.is_authenticated:
+        if request.htmx:
+            # A navigation inside the app (e.g. the session expired meanwhile): a whole page load
+            return HttpResponse(headers={'HX-Redirect': request.get_full_path()})
+        return render(request, 'home/landing.html')
     return render_page(request, 'home/home.html')
 
 

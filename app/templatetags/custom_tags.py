@@ -68,9 +68,9 @@ def widget_value(field):
 
 
 @register.simple_tag(takes_context=True)
-def footer_items(context):
-    """Items of the bottom navigation for the current page (utils/navigation.py)."""
-    from utils.navigation import footer_items as items_for
+def nav_items(context):
+    """Items of the navigation (bottom bar, side menu) for the current page (utils/navigation.py)."""
+    from utils.navigation import nav_items as items_for
 
     request = context.get('request')
     return items_for(request.path if request else '')

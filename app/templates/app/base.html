@@ -1,7 +1,8 @@
 {% extends 'base.html' %}
 {% comment %}
 The app shell: header, #app-content (the scrolling area where pages swap in) and
-footer. Page templates extend it and wrap their content in an `app_content`
+the navigation: a bottom bar (footer) on phones, a side menu (sidebar) on wide
+screens (css/style.css). Page templates extend it and wrap their content in an `app_content`
 partial with <c-frame> (see utils/htmx.py). Signed-in users' pages open the
 WebSocket of live updates (data-live-url, see ws/realtime.py).
 
@@ -16,6 +17,7 @@ the body's own children (display: contents).
     <div id="app-shell" class="contents" hx-history-elt>
     {# Where <c-redirect> elements from navigate() are swapped #}
     <div id="hx-dummy" class="hidden"></div>
+    {% include 'app/sidebar.html' %}
     {% block header %}
         {% include 'app/header.html' %}
     {% endblock header %}

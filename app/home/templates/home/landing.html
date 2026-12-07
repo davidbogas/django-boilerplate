@@ -1,0 +1,49 @@
+{% extends 'site/base.html' %}
+{% load i18n static custom_tags %}
+{% comment %}
+The landing page: what visitors who are not signed in see at the home URL
+(home.views.home). Signed-in users get the app there. Replace the texts with the
+project's own.
+{% endcomment %}
+
+{% block site_content %}
+<section class="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 px-4 py-20 text-center lg:py-32">
+    <img src="{% static 'images/favicon.svg' %}" alt="" class="size-16">
+    <h1 class="text-4xl font-bold tracking-tight text-balance sm:text-5xl">{% site_name %}</h1>
+    <p class="max-w-2xl text-lg text-balance text-base-content/70">
+        {% translate 'One sentence that says what the app does and who it is for.' %}
+    </p>
+    <div class="flex flex-wrap justify-center gap-3">
+        {% if site_config.signups_open %}
+            <a href="{% url 'account_signup' %}" class="btn btn-primary btn-lg">{% translate 'Create an account' %}</a>
+        {% endif %}
+        <a href="{% url 'account_login' %}" class="btn btn-soft btn-lg">{% translate 'Sign in' %}</a>
+    </div>
+</section>
+
+<section class="bg-base-200">
+    <div class="mx-auto grid w-full max-w-6xl gap-6 px-4 py-16 sm:grid-cols-3">
+        <div class="card bg-base-100">
+            <div class="card-body gap-3">
+                <span class="icon-[solar--smartphone-linear] size-8 text-primary"></span>
+                <h2 class="card-title">{% translate 'Works like an app' %}</h2>
+                <p class="text-base-content/70">{% translate 'Install it on your phone or computer, and keep using it without a connection.' %}</p>
+            </div>
+        </div>
+        <div class="card bg-base-100">
+            <div class="card-body gap-3">
+                <span class="icon-[solar--bolt-linear] size-8 text-primary"></span>
+                <h2 class="card-title">{% translate 'Always up to date' %}</h2>
+                <p class="text-base-content/70">{% translate 'Changes show up at once on every open page and device.' %}</p>
+            </div>
+        </div>
+        <div class="card bg-base-100">
+            <div class="card-body gap-3">
+                <span class="icon-[solar--bell-linear] size-8 text-primary"></span>
+                <h2 class="card-title">{% translate 'Notifications' %}</h2>
+                <p class="text-base-content/70">{% translate 'By email and on your devices, as you choose.' %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock site_content %}

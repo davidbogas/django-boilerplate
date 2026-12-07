@@ -1,0 +1,32 @@
+{% load custom_tags %}
+{% comment %}
+Side menu on wide screens (lg and up; css/style.css), in place of the bottom
+navigation: the same items (utils/navigation.py). Sent again by <c-frame> with
+HTMX, so the current page is marked.
+{% endcomment %}
+<aside id="sidebar" class="hidden flex-col gap-2 border-e border-base-content/10 bg-base-100 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] ps-[max(0.75rem,env(safe-area-inset-left))] lg:flex"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
+    {% url 'home:home' as home_url %}
+    {% if request.path == home_url %}
+        <span class="px-3 py-2 text-xl font-bold">{% site_name %}</span>
+    {% else %}
+        <c-link url="{{ home_url }}" direction="right" class="px-3 py-2 text-xl font-bold">{% site_name %}</c-link>
+    {% endif %}
+    <nav>
+        <ul class="menu w-full gap-1 p-0">
+            {% nav_items as items %}
+            {% for item in items %}
+                <li>
+                    {% if item.active %}
+                        <span class="menu-active" aria-current="page">
+                            <span class="{{ item.icon }} size-5"></span>{{ item.label }}
+                        </span>
+                    {% else %}
+                        <c-link url="{{ item.url }}" direction="{{ item.direction }}">
+                            <span class="{{ item.icon }} size-5"></span>{{ item.label }}
+                        </c-link>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+</aside>

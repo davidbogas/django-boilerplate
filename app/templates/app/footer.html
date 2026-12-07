@@ -3,7 +3,7 @@
 <footer id="footer" class="border-t border-base-content/10 bg-base-100 pb-[env(safe-area-inset-bottom)]"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
     <nav class="navbar mx-auto w-full max-w-3xl">
         <div class="flex flex-1 items-center justify-around">
-            {% footer_items as items %}
+            {% nav_items as items %}
             {% for item in items %}
                 {% if item.active %}
                     <span class="flex flex-col items-center gap-0.5 text-primary" aria-current="page">

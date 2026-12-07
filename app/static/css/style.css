@@ -4,13 +4,35 @@ html {
     touch-action: pan-x pan-y;
 }
 
-/* The app shell (templates/app/base.html): header, scrolling content, footer */
+/* The app shell (templates/app/base.html): header, scrolling content and the bottom
+   navigation on phones; on wide screens (Tailwind's lg) a side menu takes the place of
+   the bottom navigation. #app-shell is display: contents, so its children are the
+   grid's items. */
 body.app-shell {
     display: grid;
     grid-template-rows: auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "main" "footer";
     height: 100dvh;
     /* Measured in base.html: some WebViews get 100dvh wrong */
     height: var(--app-height, 100dvh);
+}
+
+#app-shell > header { grid-area: header; }
+#app-shell > main { grid-area: main; }
+#app-shell > #footer { grid-area: footer; }
+#app-shell > #sidebar { grid-area: sidebar; }
+
+@media (width >= 64rem) {
+    body.app-shell {
+        grid-template-rows: auto 1fr;
+        grid-template-columns: 16rem minmax(0, 1fr);
+        grid-template-areas: "sidebar header" "sidebar main";
+    }
+
+    #app-shell > #footer {
+        display: none;
+    }
 }
 
 /* A little room under the last item, so it does not touch the footer */

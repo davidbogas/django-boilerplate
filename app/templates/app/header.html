@@ -2,7 +2,8 @@
 {% comment %}
 The app's header. With HTMX, <c-frame> sends its parts again out of band
 (`full_header`), so they match the new page: a back arrow and the page title
-when the view gives a `back_url`, the site name otherwise.
+when the view gives a `back_url`, the site name otherwise (on phones: wide
+screens have it in the side menu).
 {% endcomment %}
 <header class="border-b border-base-content/10 bg-base-100 pt-[env(safe-area-inset-top)]">
     {% if request.user.is_impersonate %}
@@ -26,9 +27,10 @@ when the view gives a `back_url`, the site name otherwise.
                     </c-link>
                     <span class="truncate text-lg font-semibold">{{ title }}</span>
                 {% elif request.path == home_url %}
-                    <span class="text-xl font-bold">{% site_name %}</span>
+                    <span class="text-xl font-bold lg:hidden">{% site_name %}</span>
                 {% else %}
-                    <c-link url="{{ home_url }}" direction="right" class="text-xl font-bold">{% site_name %}</c-link>
+                    {# On wide screens the side menu shows the name #}
+                    <c-link url="{{ home_url }}" direction="right" class="text-xl font-bold lg:hidden">{% site_name %}</c-link>
                 {% endif %}
             </div>
         {% endpartialdef title %}

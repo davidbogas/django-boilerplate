@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load i18n custom_tags %}
+{% comment %}
+A page of a traditional website (landing, about, pricing…): a top bar, the page's
+sections and a footer, scrolling as a whole. Outside the app shell: plain links and
+whole page loads, without page transitions or live updates. Pages extend it and
+fill `site_content` (and optionally `site_nav`, links in the top bar, and
+`site_footer`). The landing page is home/landing.html.
+{% endcomment %}
+
+{% block body %}
+<div class="flex min-h-dvh flex-col">
+    <header class="sticky top-0 z-10 border-b border-base-content/10 bg-base-100/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+        <nav class="navbar mx-auto w-full max-w-6xl gap-2 px-4">
+            <a href="{% url 'home:home' %}" class="me-auto text-xl font-bold">{% site_name %}</a>
+            {% block site_nav %}{% endblock site_nav %}
+            {% if user.is_authenticated %}
+                <a href="{% url 'home:home' %}" class="btn btn-primary btn-sm">{% translate 'Open the app' %}</a>
+            {% else %}
+                <a href="{% url 'account_login' %}" class="btn btn-text btn-sm">{% translate 'Sign in' %}</a>
+                {% if site_config.signups_open %}
+                    <a href="{% url 'account_signup' %}" class="btn btn-primary btn-sm">{% translate 'Sign up' %}</a>
+                {% endif %}
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="flex-1">
+        {% block site_content %}{% endblock site_content %}
+    </main>
+
+    <footer class="border-t border-base-content/10 pb-[env(safe-area-inset-bottom)]">
+        <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 p-4 text-sm text-base-content/60">
+            <span>© {% now 'Y' %} {% site_name %}</span>
+            {% block site_footer %}{% endblock site_footer %}
+        </div>
+    </footer>
+</div>
+{% endblock body %}
