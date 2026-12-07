@@ -1,0 +1,6 @@
+{% extends 'account/email/base_notification.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Your email address was changed' %}{% endblock title %}
+{% block preheader %}{% translate 'Your email address was changed.' %}{% endblock preheader %}
+{% block heading %}{% translate 'Your email address was changed' %}{% endblock heading %}
+{% block notification_message %}<p>{% blocktranslate %}The email address of your account changed from {{ from_email }} to {{ to_email }}.{% endblocktranslate %}</p>{% endblock notification_message %}

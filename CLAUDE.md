@@ -18,6 +18,8 @@ docker exec -w /app/app app_web python manage.py test        # whole suite
 docker exec -w /app/app app_web python manage.py makemigrations
 ```
 
+The Celery worker does not reload code: after adding or changing a task, `docker restart app_celery app_celery_beat`.
+
 Tests use a locmem cache, an in-memory channel layer and eager Celery (see the `TESTING` block at the end of `config/settings.py`).
 
 The dev `web` container runs the Tailwind watcher, so `app/theme/static/css/dist/styles.css` (committed) is rebuilt when templates change. Commit it together with the templates that need new classes.
@@ -50,7 +52,7 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 
 - `app/config/`: settings, URLs, ASGI/WSGI, Celery app, WebSocket routing.
 - `app/home/`: the home page.
-- `app/users/`: custom `User` model (email as the login field; `username` is generated on save).
+- `app/users/`: custom `User` model (email as the login field; `username` is generated on save), the account page, the allauth adapter and the email task.
 - `app/ws/`: WebSocket consumers (`/ws/test/` echo demo on the home page).
 - `app/templates/`: base layout (`base.html`), the app shell (`app/`) and Cotton components (`cotton/`).
 - `app/utils/`: shared helpers: htmx responses (`htmx.py`), view decorators, the footer navigation (`navigation.py`), `safe_referer()` (`urls.py`).
@@ -87,6 +89,14 @@ Notyf toasts styled by FlyonUI: they need both `notyf/notyf.min.css` and FlyonUI
 - Django messages (`messages.success(request, ...)`): `templates/toasts.html` (included in `base.html`) turns them into toasts on the next page.
 
 Levels are Django's: success and debug/info, warning, error.
+
+## Accounts (django-allauth)
+
+- Email-only accounts, one email per account (`ACCOUNT_CHANGE_EMAIL`: change instead of add). Verification from `ACCOUNT_EMAIL_VERIFICATION` (env, default `optional`).
+- Entrance pages (sign in, sign up, password reset…) are a card outside the app shell (`templates/allauth/layouts/entrance.html`); link to them with a plain `<a>`, not `<c-link>`. Management pages (email, password) render inside the shell with a back arrow to the account page (`users:account`): `allauth/layouts/manage.html`, or `manage_partial.html` for htmx. Their forms are sent with htmx (`allauth/elements/form__manage.html`). allauth's elements are restyled with FlyonUI in `templates/allauth/elements/`; `{{ field|add_class:'input' }}` adds classes to a form field.
+- `utils.middleware.HtmxLoginRedirectMiddleware`: an htmx request that `login_required` sends to the login page gets `HX-Redirect` (a whole page load), not the login page inside `#app-content`.
+- `users/adapter.py`: silences messages that say nothing new (`SILENCED_MESSAGES`, e.g. "signed in"), renders emails during the request (links with the request's domain, scheme from `SITE_URL`) and sends them with the `users.tasks.send_email` Celery task, which retries on errors.
+- Account emails: HTML in `templates/account/email/*_message.html` (extending `base.html`; `_button.html` and `_code.html` includes; `base_notification.html` for security notices), plain text from allauth. With `DEBUG`, staff can preview them all at `/__emails__/`. In development they are printed in the `celery` container's logs.
 
 ## Confirmation
 

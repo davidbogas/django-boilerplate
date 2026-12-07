@@ -2,7 +2,11 @@
 {% comment %}
 Base of every page, error pages included. 500.html is rendered without any
 context (no request, no user): nothing here may depend on it.
+
+The whole document is the `document` block, so a template can set variables for
+all of it first (e.g. allauth/layouts/manage.html sets the page title).
 {% endcomment %}
+{% block document %}
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
     <head>
@@ -43,3 +47,4 @@ context (no request, no user): nothing here may depend on it.
         {% endblock scripts %}
     </body>
 </html>
+{% endblock document %}

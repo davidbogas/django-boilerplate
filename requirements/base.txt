@@ -17,6 +17,7 @@ constantly==23.10.4
 cryptography==51.0.1
 daphne==4.2.3
 Django==6.1.4
+django-allauth==65.23.1
 django-cotton==2.10.0
 django-htmx==1.29.0
 django-simple-history==3.13.0

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% load allauth custom_tags %}
+{# Pages of allauth outside the app shell (allauth/layouts/entrance.html) #}
+
+{% block title %}{% setvar page_title %}{% block head_title %}{% endblock head_title %}{% endsetvar %}{{ page_title }} · {% site_name %}{% endblock title %}
+
+{% block head %}
+    {% block extra_head %}
+    {% endblock extra_head %}
+{% endblock head %}
+
+{% block scripts %}
+    {% block extra_body %}
+    {% endblock extra_body %}
+{% endblock scripts %}

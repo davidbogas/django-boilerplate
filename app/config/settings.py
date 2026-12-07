@@ -1,6 +1,7 @@
 import sys
-
 from pathlib import Path
+from urllib.parse import urlsplit
+
 from decouple import Csv, config
 from django.templatetags.static import static
 
@@ -66,6 +67,8 @@ INSTALLED_APPS = [
     'tailwind',
     'django_cotton',
     'django_htmx',
+    'allauth',
+    'allauth.account',
 ]
 
 MIDDLEWARE = [
@@ -77,6 +80,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'django_htmx.middleware.HtmxMiddleware',
+    'utils.middleware.HtmxLoginRedirectMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
     'simple_history.middleware.HistoryRequestMiddleware',
 ]
 
@@ -157,6 +162,42 @@ AUTH_PASSWORD_VALIDATORS = [
 # AUTH User model
 
 AUTH_USER_MODEL = 'users.User'
+
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'allauth.account.auth_backends.AuthenticationBackend',
+]
+
+LOGIN_URL = 'account_login'
+LOGIN_REDIRECT_URL = 'home:home'
+
+# Allauth: email-only accounts (User.username is filled in automatically on save)
+
+ACCOUNT_LOGIN_METHODS = {'email'}
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_ADAPTER = 'users.adapter.AccountAdapter'  # Renders emails in the request, sends them with Celery
+# none, optional or mandatory (no sign in until the address is confirmed)
+ACCOUNT_EMAIL_VERIFICATION = config('ACCOUNT_EMAIL_VERIFICATION', default='optional')
+ACCOUNT_EMAIL_SUBJECT_PREFIX = f'[{SITE_NAME}] '
+ACCOUNT_LOGOUT_REDIRECT_URL = 'home:home'
+ACCOUNT_LOGIN_ON_PASSWORD_RESET = True
+ACCOUNT_CHANGE_EMAIL = True  # One email per account: 'change' instead of 'add'
+# Scheme of the links in emails (TLS may end before nginx, so the request cannot tell)
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = urlsplit(SITE_URL).scheme or 'http'
+
+# Email (printed to the console unless an SMTP backend is configured)
+
+EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
+EMAIL_HOST = config('EMAIL_HOST', default='localhost')
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)  # STARTTLS, usually port 587
+EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=bool)  # Implicit TLS, usually port 465 (set EMAIL_USE_TLS=False)
+EMAIL_TIMEOUT = config('EMAIL_TIMEOUT', default=10, cast=int)
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default=f'{SITE_NAME} <noreply@localhost>')
+SERVER_EMAIL = config('SERVER_EMAIL', default=DEFAULT_FROM_EMAIL)
 
 # Internationalization
 

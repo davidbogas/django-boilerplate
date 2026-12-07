@@ -1,0 +1,33 @@
+{% load custom_tags %}
+{# Every field of a form, with FlyonUI's classes #}
+{% if attrs.form.non_field_errors %}
+    <div class="alert alert-soft alert-error" role="alert">
+        {% for error in attrs.form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+    </div>
+{% endif %}
+{% for field in attrs.form %}
+    {% if field.is_hidden %}
+        {{ field }}
+    {% elif field.widget_type == 'checkbox' %}
+        <div>
+            <div class="flex items-center gap-2">
+                {{ field|add_class:'checkbox checkbox-primary' }}
+                <label class="label-text text-base" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            </div>
+            {% for error in field.errors %}
+                <span class="helper-text text-error">{{ error }}</span>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div>
+            <label class="label-text" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {% if field.errors %}{{ field|add_class:'input is-invalid' }}{% else %}{{ field|add_class:'input' }}{% endif %}
+            {% for error in field.errors %}
+                <span class="helper-text text-error">{{ error }}</span>
+            {% endfor %}
+            {% if field.help_text %}
+                <div class="helper-text text-base-content/60 [&_a]:link [&_a]:link-primary [&_ul]:list-inside [&_ul]:list-disc">{{ field.help_text|safe }}</div>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endfor %}

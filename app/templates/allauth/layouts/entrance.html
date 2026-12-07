@@ -1,0 +1,18 @@
+{% extends 'allauth/layouts/base.html' %}
+{% load static custom_tags %}
+{# Sign in, sign up, password reset…: a card on its own, outside the app shell #}
+
+{% block body %}
+<main class="flex min-h-dvh items-center justify-center bg-base-200 p-4">
+    <div class="card w-full max-w-md">
+        <div class="card-body gap-2">
+            <a href="{% url 'home:home' %}" class="mb-4 flex items-center gap-2">
+                <img src="{% static 'images/favicon.svg' %}" alt="" class="size-9">
+                <span class="text-2xl font-bold text-base-content">{% site_name %}</span>
+            </a>
+            {% block content %}
+            {% endblock content %}
+        </div>
+    </div>
+</main>
+{% endblock body %}

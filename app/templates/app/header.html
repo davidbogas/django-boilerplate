@@ -21,13 +21,21 @@ when the view gives a `back_url`, the site name otherwise.
                 {% endif %}
             </div>
         {% endpartialdef title %}
-        <div class="navbar-end flex items-center gap-4">
+        <div class="flex shrink-0 items-center gap-4">
             {% partialdef user_menu inline %}
                 <div id="navbar-user" class="flex items-center gap-2"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
                     {% if request.user.is_staff %}
                         <a href="{% url 'admin:index' %}" class="btn btn-text btn-circle btn-sm" aria-label="{% translate 'Admin' %}">
                             <span class="icon-[solar--settings-linear] size-5"></span>
                         </a>
+                    {% endif %}
+                    {% if request.user.is_authenticated %}
+                        <c-link url="{% url 'users:account' %}" class="btn btn-text btn-circle btn-sm" aria-label="{% translate 'Account' %}">
+                            <span class="icon-[solar--user-circle-linear] size-6"></span>
+                        </c-link>
+                    {% else %}
+                        {# The sign-in pages are outside the app shell: a whole page load #}
+                        <a href="{% url 'account_login' %}" class="btn btn-primary btn-sm">{% translate 'Sign in' %}</a>
                     {% endif %}
                 </div>
             {% endpartialdef user_menu %}

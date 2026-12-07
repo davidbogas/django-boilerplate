@@ -1,0 +1,6 @@
+{% extends 'account/email/base_notification.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Email address confirmed' %}{% endblock title %}
+{% block preheader %}{% translate 'Your email address was confirmed.' %}{% endblock preheader %}
+{% block heading %}{% translate 'Email address confirmed' %}{% endblock heading %}
+{% block notification_message %}<p>{% blocktranslate %}{{ email }} was confirmed as the email address of your account.{% endblocktranslate %}</p>{% endblock notification_message %}

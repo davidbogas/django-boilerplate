@@ -1,0 +1,12 @@
+{% extends 'account/email/base.html' %}
+{% load i18n %}
+{# Security notifications: what changed, and where the change came from #}
+{% block content %}
+    {% block notification_message %}{% endblock notification_message %}
+    <p>{% translate "If you didn't make this change, change your password right away and review your account." %}</p>
+    <p class="muted">
+        {% translate 'Date' %}: {{ timestamp }}<br>
+        {% translate 'IP address' %}: {{ ip }}<br>
+        {% translate 'Browser' %}: {{ user_agent }}
+    </p>
+{% endblock content %}

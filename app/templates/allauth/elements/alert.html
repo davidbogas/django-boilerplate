@@ -1,0 +1,5 @@
+{% load allauth %}
+<div class="alert alert-soft {% if 'error' in attrs.tags or 'danger' in attrs.tags %}alert-error{% elif 'warning' in attrs.tags %}alert-warning{% elif 'success' in attrs.tags %}alert-success{% else %}alert-info{% endif %}" role="alert">
+    {% slot message %}
+    {% endslot %}
+</div>

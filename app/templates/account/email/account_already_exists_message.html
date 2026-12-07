@@ -1,0 +1,11 @@
+{% extends 'account/email/base.html' %}
+{% load i18n %}
+{% block title %}{% translate 'You already have an account' %}{% endblock title %}
+{% block heading %}{% translate 'You already have an account' %}{% endblock heading %}
+{% block content %}
+    <p>{% blocktranslate %}Someone tried to sign up with {{ email }}, but there is already a {{ site_name }} account with this address.{% endblocktranslate %}</p>
+    <p>{% translate 'If it was you and you forgot your password, you can reset it:' %}</p>
+    {% translate 'Reset password' as label %}
+    {% include 'account/email/_button.html' with url=password_reset_url label=label %}
+    <p class="muted">{% translate "If it wasn't you, you can ignore this email." %}</p>
+{% endblock content %}

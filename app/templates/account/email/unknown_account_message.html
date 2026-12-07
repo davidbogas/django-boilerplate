@@ -1,0 +1,11 @@
+{% extends 'account/email/base.html' %}
+{% load i18n %}
+{% block title %}{% translate 'No account with this email' %}{% endblock title %}
+{% block heading %}{% translate 'No account with this email' %}{% endblock heading %}
+{% block content %}
+    <p>{% blocktranslate %}Someone asked for an email for {{ email }}, but there is no {{ site_name }} account with this address.{% endblocktranslate %}</p>
+    <p>{% translate 'If it was you, you can create an account:' %}</p>
+    {% translate 'Create account' as label %}
+    {% include 'account/email/_button.html' with url=signup_url label=label %}
+    <p class="muted">{% translate "If it wasn't you, you can ignore this email." %}</p>
+{% endblock content %}

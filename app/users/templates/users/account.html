@@ -1,0 +1,39 @@
+{% extends 'app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+{% partialdef app_content inline %}
+<c-frame>
+    <section class="flex flex-col gap-6 p-4">
+        <div>
+            <p class="text-sm text-base-content/60">{% translate 'Signed in as' %}</p>
+            <p class="text-lg font-semibold break-all">{{ request.user.email }}</p>
+        </div>
+
+        <ul class="menu w-full gap-1 rounded-box bg-base-200 p-2">
+            <li>
+                <c-link url="{% url 'account_email' %}">
+                    <span class="icon-[solar--letter-linear] size-5"></span>
+                    {% translate 'Email address' %}
+                </c-link>
+            </li>
+            <li>
+                <c-link url="{% url 'account_change_password' %}">
+                    <span class="icon-[solar--lock-password-linear] size-5"></span>
+                    {% translate 'Password' %}
+                </c-link>
+            </li>
+        </ul>
+
+        {# A whole page load: nothing of the signed-in session stays on screen #}
+        <form method="post" action="{% url 'account_logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-soft btn-error w-full">
+                <span class="icon-[solar--logout-2-linear] size-5"></span>
+                {% translate 'Sign out' %}
+            </button>
+        </form>
+    </section>
+</c-frame>
+{% endpartialdef app_content %}
+{% endblock content %}

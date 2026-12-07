@@ -1,0 +1,16 @@
+{% extends 'account/email/base.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Confirm your email address' %}{% endblock title %}
+{% block preheader %}{% translate 'Confirm your email address.' %}{% endblock preheader %}
+{% block heading %}{% translate 'Confirm your email address' %}{% endblock heading %}
+{% block content %}
+    {% block intro %}<p>{% blocktranslate %}Please confirm that this is the email address of your {{ site_name }} account.{% endblocktranslate %}</p>{% endblock intro %}
+    {% if code %}
+        <p>{% translate 'Enter this code in the browser window you have open:' %}</p>
+        {% include 'account/email/_code.html' with code=code %}
+    {% else %}
+        {% translate 'Confirm email' as label %}
+        {% include 'account/email/_button.html' with url=activate_url label=label %}
+    {% endif %}
+    <p class="muted">{% translate "If you didn't ask for this, you can ignore this email." %}</p>
+{% endblock content %}

@@ -8,7 +8,8 @@ My personal and very opinionated Django boilerplate for quickly starting project
 - [Django Browser Reload](https://github.com/adamchainz/django-browser-reload)
 - [Django Tailwind](https://github.com/timonweb/django-tailwind) (with [FlyonUI](https://github.com/themeselection/flyonui))
 - [Django Cotton](https://github.com/wrabit/django-cotton)
-- [Django HTMX](https://github.com/adamchainz/django-htmx)
+- [Django HTMX](https://github.com/adamchainz/django-htmx): pages swap inside an app shell, with native View Transitions
+- [django-allauth](https://allauth.org/): email-only accounts, emails sent with Celery
 - [Celery](https://github.com/celery/celery) with [Redis](https://redis.io/) for background tasks (periodic tasks in `CELERY_BEAT_SCHEDULE`)
 - [Django Channels](https://channels.readthedocs.io/) for WebSockets
 - [PostgreSQL](https://www.postgresql.org/) database
@@ -72,6 +73,7 @@ make help
 
 - **Django app**: http://localhost:8000
 - **Admin panel**: http://localhost:8000/admin
+- **Email previews** (staff, `DEBUG` only): http://localhost:8000/__emails__/
 
 ## Development Commands
 
@@ -111,6 +113,11 @@ The project includes a Makefile with useful commands:
 | `LOG_LEVEL` | Default `INFO` |
 | `REDIS_URL` | Default `redis://redis:6379` (the Compose service). Celery uses database 0, the cache 1 and Channels 2 |
 | `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Default to database 0 of `REDIS_URL` |
+| `ACCOUNT_EMAIL_VERIFICATION` | `none`, `optional` (default) or `mandatory` (no sign in until the address is confirmed) |
+| `EMAIL_BACKEND` | Default: the console (emails appear in the `celery` container's logs). `django.core.mail.backends.smtp.EmailBackend` to send them |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP server (port 587 by default) |
+| `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT` | STARTTLS (default, port 587) or implicit TLS (port 465, with `EMAIL_USE_TLS=False`); timeout 10 s |
+| `DEFAULT_FROM_EMAIL`, `SERVER_EMAIL` | Sender of the emails; default `SITE_NAME <noreply@localhost>` |
 
 ## Production Deployment
 
@@ -151,8 +158,11 @@ To try the production stack on your machine first, run `make prod-local` (http:/
 ```
 ├── app/                   # Django application
 │   ├── config/            # Django settings and configuration
-│   ├── home/              # Home app
-│   ├── users/             # Custom user model
+│   ├── home/              # Home page
+│   ├── users/             # Custom user model, account page, allauth adapter
+│   ├── utils/             # Shared helpers (htmx responses, navigation…)
+│   ├── ws/                # WebSocket consumers
+│   ├── templates/         # Base layout, app shell, Cotton components, allauth overrides
 │   ├── theme/             # Tailwind CSS theme
 │   └── static/            # Static files
 ├── compose/               # Docker configuration

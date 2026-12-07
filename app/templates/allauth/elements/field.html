@@ -1,0 +1,31 @@
+{% load allauth %}
+{% if attrs.type == 'checkbox' or attrs.type == 'radio' %}
+    <div class="flex items-center gap-2">
+        <input type="{{ attrs.type }}" class="{% if attrs.type == 'radio' %}radio radio-primary{% else %}checkbox checkbox-primary{% endif %}"{% if attrs.required %} required{% endif %}{% if attrs.disabled %} disabled{% endif %}{% if attrs.checked %} checked{% endif %}{% if attrs.name %} name="{{ attrs.name }}"{% endif %}{% if attrs.id %} id="{{ attrs.id }}"{% endif %}{% if attrs.value is not None %} value="{{ attrs.value }}"{% endif %}>
+        <label class="label-text text-base" for="{{ attrs.id }}">
+            {% slot label %}
+            {% endslot %}
+        </label>
+    </div>
+{% else %}
+    <div>
+        <label class="label-text" for="{{ attrs.id }}">
+            {% slot label %}
+            {% endslot %}
+        </label>
+        {% if attrs.type == 'textarea' %}
+            <textarea class="textarea{% if attrs.errors %} is-invalid{% endif %}"{% if attrs.required %} required{% endif %}{% if attrs.rows %} rows="{{ attrs.rows }}"{% endif %}{% if attrs.disabled %} disabled{% endif %}{% if attrs.readonly %} readonly{% endif %}{% if attrs.name %} name="{{ attrs.name }}"{% endif %}{% if attrs.id %} id="{{ attrs.id }}"{% endif %}{% if attrs.placeholder %} placeholder="{{ attrs.placeholder }}"{% endif %}>{% slot value %}{% endslot %}</textarea>
+        {% else %}
+            <input type="{{ attrs.type }}" class="input{% if attrs.errors %} is-invalid{% endif %}"{% if attrs.required %} required{% endif %}{% if attrs.disabled %} disabled{% endif %}{% if attrs.readonly %} readonly{% endif %}{% if attrs.name %} name="{{ attrs.name }}"{% endif %}{% if attrs.id %} id="{{ attrs.id }}"{% endif %}{% if attrs.placeholder %} placeholder="{{ attrs.placeholder }}"{% endif %}{% if attrs.autocomplete %} autocomplete="{{ attrs.autocomplete }}"{% endif %}{% if attrs.value is not None %} value="{{ attrs.value }}"{% endif %}>
+        {% endif %}
+        {% for error in attrs.errors %}
+            <span class="helper-text text-error">{{ error }}</span>
+        {% endfor %}
+    </div>
+{% endif %}
+{% if slots.help_text %}
+    <div class="helper-text flex flex-wrap items-center gap-2 text-base-content/60">
+        {% slot help_text %}
+        {% endslot %}
+    </div>
+{% endif %}

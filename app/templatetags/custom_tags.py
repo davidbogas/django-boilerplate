@@ -19,6 +19,13 @@ def site_name():
     return settings.SITE_NAME
 
 
+@register.filter
+def add_class(field, css_class):
+    """A form field rendered with extra CSS classes: {{ field|add_class:'input' }}."""
+    classes = field.field.widget.attrs.get('class', '')
+    return field.as_widget(attrs={'class': f'{classes} {css_class}'.strip()})
+
+
 @register.simple_tag(takes_context=True)
 def footer_items(context):
     """Items of the bottom navigation for the current page (utils/navigation.py)."""

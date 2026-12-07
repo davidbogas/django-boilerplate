@@ -1,0 +1,6 @@
+{% extends 'account/email/base_notification.html' %}
+{% load i18n %}
+{% block title %}{% translate 'Email address removed' %}{% endblock title %}
+{% block preheader %}{% translate 'An email address was removed from your account.' %}{% endblock preheader %}
+{% block heading %}{% translate 'Email address removed' %}{% endblock heading %}
+{% block notification_message %}<p>{% blocktranslate %}{{ deleted_email }} was removed from your account.{% endblocktranslate %}</p>{% endblock notification_message %}

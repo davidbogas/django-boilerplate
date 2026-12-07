@@ -1,0 +1,10 @@
+{% load allauth %}
+{# htmx version of allauth/layouts/manage.html: the same shape as a page's app_content partial #}
+{% setvar title %}{% block head_title %}{% endblock head_title %}{% endsetvar %}
+{% url 'users:account' as back_url %}
+<c-frame>
+    <div class="flex flex-col gap-4 p-4">
+        {% block content %}
+        {% endblock content %}
+    </div>
+</c-frame>
