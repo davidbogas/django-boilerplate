@@ -6,7 +6,7 @@ COMPOSE = docker compose --profile dev
 EXEC = $(COMPOSE) exec web
 DJANGO = $(EXEC) bash -c "cd /app/app && python manage.py
 
-.PHONY: help build up down restart shell logs test clean
+.PHONY: help build up down restart shell bash logs logs-web makemigrations migrate createsuperuser collectstatic test clean rebuild backup ps exec-web exec-postgres
 
 # Default target
 help:
@@ -24,8 +24,9 @@ help:
 	@echo "  createsuperuser- Create Django superuser"
 	@echo "  collectstatic  - Collect static files"
 	@echo "  test           - Run all tests"
-	@echo "  clean          - Remove containers and volumes"
-	@echo "  rebuild        - Clean build and start"
+	@echo "  rebuild        - Rebuild images and recreate containers (keeps the data)"
+	@echo "  backup         - Dump the database to backups/"
+	@echo "  clean          - Remove containers AND volumes: deletes the database (asks first)"
 
 # Docker commands
 build:
@@ -47,10 +48,22 @@ logs-web:
 	$(COMPOSE) logs -f web
 
 clean:
+	@echo "This removes the containers and the volumes: the database will be deleted."
+	@read -p "Type 'yes' to continue: " answer && [ "$$answer" = "yes" ] || (echo "Cancelled."; exit 1)
 	$(COMPOSE) down -v --remove-orphans
 	$(COMPOSE) rm -f
 
-rebuild: clean build up
+# Rebuild images (e.g. new requirements) and recreate the containers. Volumes, and so the data, are kept.
+rebuild:
+	$(COMPOSE) down --remove-orphans
+	$(COMPOSE) build
+	$(COMPOSE) up
+
+# Dump the database to backups/<date>.sql
+backup:
+	@mkdir -p backups
+	$(COMPOSE) exec -T postgres sh -c 'pg_dump -U "$$POSTGRES_USER" "$$POSTGRES_DB"' > backups/$$(date +%Y%m%d-%H%M%S).sql
+	@echo "Saved in backups/"
 
 # Django commands
 shell:
@@ -83,4 +96,4 @@ exec-web:
 	$(EXEC) bash -c "cd /app/app && bash"
 
 exec-postgres:
-	$(COMPOSE) exec postgres psql -U postgres -d app_db 
+	$(COMPOSE) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'

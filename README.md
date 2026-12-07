@@ -90,8 +90,9 @@ The project includes a Makefile with useful commands:
 | `make createsuperuser` | Create Django superuser |
 | `make test` | Run all tests |
 | `make logs` | Show logs for all services |
-| `make clean` | Remove containers and volumes |
-| `make rebuild` | Clean build and restart |
+| `make rebuild` | Rebuild the images (e.g. after changing requirements) and recreate the containers, keeping the data |
+| `make backup` | Dump the database to `backups/` |
+| `make clean` | Remove the containers **and the volumes** (deletes the database); asks for confirmation |
 
 ## Production Deployment
 

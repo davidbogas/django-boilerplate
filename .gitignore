@@ -9,6 +9,9 @@ public/static/*
 # Environment files
 .env
 
+# Database dumps (make backup)
+backups/
+
 # Node modules
 node_modules/
 
