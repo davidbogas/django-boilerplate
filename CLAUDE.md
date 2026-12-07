@@ -20,7 +20,7 @@ docker exec -w /app/app app_web python manage.py makemigrations
 
 The Celery worker does not reload code: after adding or changing a task, `docker restart app_celery app_celery_beat`.
 
-Tests use a locmem cache, an in-memory channel layer and eager Celery (see the `TESTING` block at the end of `config/settings.py`).
+Tests use a locmem cache, an in-memory channel layer, eager Celery and no allauth rate limits (see the `TESTING` block at the end of `config/settings.py`).
 
 The dev `web` container runs the Tailwind watcher, so `app/theme/static/css/dist/styles.css` (committed) is rebuilt when templates change. Commit it together with the templates that need new classes.
 
@@ -63,7 +63,7 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 - `app/users/`: custom `User` model (email as the login field; `username` is generated on save), the account page, the allauth adapter and the email task.
 - `app/ws/`: WebSocket consumers (`/ws/test/` echo demo on the home page).
 - `app/templates/`: base layout (`base.html`), the app shell (`app/`) and Cotton components (`cotton/`).
-- `app/utils/`: shared helpers: htmx responses (`htmx.py`), view decorators, the footer navigation (`navigation.py`), `safe_referer()` (`urls.py`).
+- `app/utils/`: shared helpers: htmx responses (`htmx.py`), view decorators, the footer navigation (`navigation.py`), `safe_url()` and `safe_referer()` (`urls.py`), images, files and storage.
 - `app/theme/`: Tailwind sources (`static_src/`) and build (django-tailwind).
 
 ## Templates
@@ -80,7 +80,7 @@ The app is a shell (`templates/app/base.html`): header, a scrolling `#app-conten
 - A page template extends `app/base.html` and wraps its content in an `app_content` partial with `<c-frame>`:
   `{% block content %}{% partialdef app_content inline %}<c-frame>...</c-frame>{% endpartialdef app_content %}{% endblock content %}`.
 - Its view is decorated with `@htmx_view` (`utils.decorators`: `Vary: HX-Request, HX-Target`) and returns `render_page(request, template, context)` (`utils.htmx`): the full page, only `app_content` when htmx targets `#app-content`, or only the `live` partial with `?live=1`.
-- In htmx navigations `<c-frame>` also sends the `<title>` (`templates/title.html`, from the `title` context variable), the header and footer (out of band) and pending toasts. A view gives `title` and `back_url` for a back arrow with the title in the header; `safe_referer(request, default)` is a safe back URL.
+- In htmx navigations `<c-frame>` also sends the `<title>` (`templates/title.html`, from the `title` context variable), the header and footer (out of band) and pending toasts. A view gives `title` and `back_url` for a back arrow with the title in the header; `safe_referer(request, default)` is a safe back URL, `safe_url(request, url, default)` a safe `?next=`.
 - Links between pages: `<c-link url="..." direction="left|right">` (direction is the way the page slides; other attributes pass through). The footer items and their order are in `utils/navigation.py`.
 - FlyonUI components in swapped content are set up by `scripts.js` (`HSStaticMethods.autoInit()`, once per swap, before the View Transition captures the new page); `autoInit()` skips elements already set up, so nothing is built twice.
 - Page transitions are native View Transitions: `<c-link>` and `<c-redirect>` swap with `transition:true`, `data-direction` goes to `<html data-nav-direction>` and `css/style.css` slides `#app-content` (header and footer change in place). Browsers without View Transitions just swap; in-place updates have no transition.
@@ -102,8 +102,10 @@ Levels are Django's: success and debug/info, warning, error.
 
 - Email-only accounts, one email per account (`ACCOUNT_CHANGE_EMAIL`: change instead of add). Verification from `ACCOUNT_EMAIL_VERIFICATION` (env, default `optional`).
 - Entrance pages (sign in, sign up, password reset…) are a card outside the app shell (`templates/allauth/layouts/entrance.html`); link to them with a plain `<a>`, not `<c-link>`. Management pages (email, password) render inside the shell with a back arrow to the account page (`users:account`): `allauth/layouts/manage.html`, or `manage_partial.html` for htmx. Their forms are sent with htmx (`allauth/elements/form__manage.html`). allauth's elements are restyled with FlyonUI in `templates/allauth/elements/`; `{{ field|add_class:'input' }}` adds classes to a form field.
+- Signing up has two steps: after email and password, `users.middleware.OnboardingMiddleware` sends every app page to the welcome step (`users:welcome`: name and photo, entrance layout) until the user gives a name, then on to where they were going (`?next=`). The adapter marks new users (`ONBOARDING_SESSION_KEY` in the session). Views still reachable meanwhile are listed in `OnboardingMiddleware.EXEMPT` (by the start of their name); add any new one that must be. `User.display_name` is the name, or the start of the email.
+- The account page (`users:account`) edits the photo and the name in place (htmx) and links to the email and password pages; it refreshes the header's user menu out of band.
 - `utils.middleware.HtmxLoginRedirectMiddleware`: an htmx request that `login_required` sends to the login page gets `HX-Redirect` (a whole page load), not the login page inside `#app-content`.
-- `users/adapter.py`: silences messages that say nothing new (`SILENCED_MESSAGES`, e.g. "signed in"), renders emails during the request (links with the request's domain, scheme from `SITE_URL`) and sends them with the `users.tasks.send_email` Celery task, which retries on errors.
+- `users/adapter.py`: silences messages that say nothing new (`SILENCED_MESSAGES`, e.g. "signed in"; "confirmation sent" right after signing up, which the welcome step says), renders emails during the request (links with the request's domain, scheme from `SITE_URL`) and sends them with the `users.tasks.send_email` Celery task, which retries on errors.
 - Account emails: HTML in `templates/account/email/*_message.html` (extending `base.html`; `_button.html` and `_code.html` includes; `base_notification.html` for security notices), plain text from allauth. With `DEBUG`, staff can preview them all at `/__emails__/`. In development they are printed in the `celery` container's logs.
 
 ## Confirmation

@@ -15,7 +15,7 @@ from django_htmx.middleware import HtmxDetails
 from .decorators import htmx_view
 from .htmx import add_toast, add_trigger, navigate, refuse, render_page
 from .navigation import footer_items
-from .urls import safe_referer
+from .urls import safe_referer, safe_url
 
 
 def page_with_messages(request):
@@ -164,6 +164,16 @@ class SafeRefererTests(SimpleTestCase):
         self.assertEqual(safe_referer(request, '/'), '/')
         request.META['HTTP_REFERER'] = 'https://evil.example/'
         self.assertEqual(safe_referer(request, '/'), '/')
+
+
+class SafeUrlTests(SimpleTestCase):
+    def test_only_urls_of_this_site(self):
+        request = make_request()
+        self.assertEqual(safe_url(request, '/next/'), '/next/')
+        self.assertEqual(safe_url(request, 'http://testserver/next/'), 'http://testserver/next/')
+        self.assertEqual(safe_url(request, 'https://evil.example/', '/'), '/')
+        self.assertEqual(safe_url(request, '//evil.example/', '/'), '/')
+        self.assertEqual(safe_url(request, None, '/'), '/')
 
 
 class FooterTests(SimpleTestCase):

@@ -37,13 +37,27 @@ def email_context(request):
     }
 
 
+# Session key: the user has just signed up and still has to give a name and photo
+# (users.middleware.OnboardingMiddleware sends them to users.views.welcome)
+ONBOARDING_SESSION_KEY = 'onboarding'
+
 # Never shown: landing in the app already says you are signed in
 SILENCED_MESSAGES = {'account/messages/logged_in.txt'}
+# Not shown right after signing up: the welcome step says it
+SIGNUP_SILENCED_MESSAGES = {'account/messages/email_confirmation_sent.txt'}
 
 
 class AccountAdapter(DefaultAccountAdapter):
+    def save_user(self, request, user, form, commit=True):
+        user = super().save_user(request, user, form, commit)
+        request.just_signed_up = True
+        request.session[ONBOARDING_SESSION_KEY] = True
+        return user
+
     def add_message(self, request, level, message_template=None, *args, **kwargs):
         if message_template in SILENCED_MESSAGES:
+            return
+        if getattr(request, 'just_signed_up', False) and message_template in SIGNUP_SILENCED_MESSAGES:
             return
         return super().add_message(request, level, message_template, *args, **kwargs)
 

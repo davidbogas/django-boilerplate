@@ -1,0 +1,30 @@
+{% extends 'allauth/layouts/entrance.html' %}
+{% load i18n custom_tags %}
+{# Second step of signing up (users.views.welcome): how others will see you #}
+
+{% block head_title %}{% translate 'Welcome' %}{% endblock head_title %}
+
+{% block content %}
+    <h1 class="mb-2 text-2xl font-bold text-base-content">{% translate 'Almost there!' %}</h1>
+    <p class="mb-2 text-base-content/80">{% translate 'Add your name and a photo. You can change them anytime in your account.' %}</p>
+    {% if email_sent %}
+        <p class="mb-2 text-sm text-base-content/60">{% blocktranslate with email=request.user.email %}We have also sent an email to {{ email }} to confirm the address.{% endblocktranslate %}</p>
+    {% endif %}
+
+    <div class="my-4">
+        {% include 'users/account.html#avatar' %}
+    </div>
+
+    <form method="post" action="{% url 'users:welcome' %}" class="flex flex-col gap-4">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div>
+            <label class="label-text" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+            {% if form.name.errors %}{{ form.name|add_class:'input is-invalid' }}{% else %}{{ form.name|add_class:'input' }}{% endif %}
+            {% for error in form.name.errors %}
+                <span class="helper-text text-error">{{ error }}</span>
+            {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary mt-2 w-full">{% translate 'Continue' %}</button>
+    </form>
+{% endblock content %}

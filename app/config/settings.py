@@ -82,6 +82,7 @@ MIDDLEWARE = [
     'django_htmx.middleware.HtmxMiddleware',
     'utils.middleware.HtmxLoginRedirectMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+    'users.middleware.OnboardingMiddleware',
     'simple_history.middleware.HistoryRequestMiddleware',
 ]
 
@@ -337,3 +338,6 @@ if TESTING:
     CELERY_TASK_ALWAYS_EAGER = True
     STORAGES['staticfiles']['BACKEND'] = 'django.contrib.staticfiles.storage.StaticFilesStorage'  # No manifest needed
     LOGGING['root']['level'] = LOGGING['loggers']['django']['level'] = 'ERROR'  # No 404/403 warnings
+    # allauth's rate limits live in the cache, which lasts the whole run: tests that sign
+    # up the same address would be limited (a test about them can turn them on)
+    ACCOUNT_RATE_LIMITS = False

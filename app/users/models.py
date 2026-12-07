@@ -28,6 +28,8 @@ class UserManager(BaseUserManager):
 
 class User(AbstractUser):
     email = models.EmailField(unique=True)
+    # How others see the user (asked right after signing up: users.views.welcome)
+    name = models.CharField(_('Name'), max_length=50, blank=True)
     # Square, 512 px, WebP (utils/images.py); the old file is deleted when it changes
     avatar = OptimizedImageField(
         _('Avatar'), upload_to='avatars/', blank=True, max_size=512, crop=True,
@@ -51,6 +53,11 @@ class User(AbstractUser):
         hash_hex = hash_object.hexdigest()
 
         return hash_hex[:8]
+
+    @property
+    def display_name(self):
+        """The name, or the first part of the email until there is one."""
+        return self.name or self.email.split('@')[0]
 
     def __str__(self):
         return self.email

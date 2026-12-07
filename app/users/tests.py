@@ -24,6 +24,7 @@ class SignupTests(TestCase):
             'email': 'new@example.com', 'password1': PASSWORD, 'password2': PASSWORD,
         })
         self.assertRedirects(response, '/', fetch_redirect_response=False)
+        self.assertNotIn('messages', response.cookies)  # "Confirmation sent": the welcome step says it
         self.assertTrue(User.objects.filter(email='new@example.com', username__startswith='User').exists())
 
         [message] = mail.outbox
@@ -192,3 +193,71 @@ class AvatarViewTests(TestCase):
         self.assertEqual(self.client.get('/account/avatar/').status_code, 405)
         self.client.logout()
         self.assertEqual(self.client.post('/account/avatar/').status_code, 302)
+
+
+class OnboardingTests(TestCase):
+    def setUp(self):
+        self.client.post('/accounts/signup/', {'email': 'new@example.com', 'password1': PASSWORD, 'password2': PASSWORD})
+        self.user = User.objects.get(email='new@example.com')
+
+    def test_signing_up_leads_to_the_welcome_step(self):
+        self.assertRedirects(self.client.get('/'), '/welcome/?next=%2F')
+        self.assertRedirects(self.client.get('/account/'), '/welcome/?next=%2Faccount%2F')
+        self.assertEqual(self.client.get('/account/', headers=HTMX)['HX-Redirect'], '/welcome/?next=%2Faccount%2F')
+
+    def test_welcome_page(self):
+        response = self.client.get('/welcome/?next=/account/')
+        self.assertContains(response, 'Almost there!')
+        self.assertContains(response, 'We have also sent an email to new@example.com')
+        self.assertContains(response, 'value="/account/"')
+        self.assertContains(response, 'hx-post="/account/avatar/"')
+
+    def test_accounts_and_the_photo_stay_reachable(self):
+        self.assertEqual(self.client.get('/accounts/password/change/').status_code, 200)
+        response = self.client.post('/account/avatar/', {'remove': '1'}, headers={**HTMX, 'HX-Current-URL': 'http://testserver/welcome/'})
+        self.assertEqual(response.status_code, 200)
+        # No header on the welcome step: nothing to swap there
+        self.assertNotIn('navbar-user', response.content.decode())
+
+    def test_a_name_is_needed(self):
+        response = self.client.post('/welcome/', {'name': '', 'next': '/account/'})
+        self.assertContains(response, 'This field is required.')
+        self.assertRedirects(self.client.get('/'), '/welcome/?next=%2F')
+
+    def test_finishing_goes_where_the_user_was_going(self):
+        response = self.client.post('/welcome/', {'name': 'Alex', 'next': '/account/'})
+        self.assertRedirects(response, '/account/')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.display_name, 'Alex')
+        self.assertEqual(self.client.get('/').status_code, 200)
+
+    def test_next_must_be_on_this_site(self):
+        response = self.client.post('/welcome/', {'name': 'Alex', 'next': 'https://evil.example/'})
+        self.assertRedirects(response, '/', fetch_redirect_response=False)
+
+    def test_existing_users_are_not_sent_there(self):
+        self.client.logout()
+        self.client.force_login(User.objects.create_user('old@example.com', PASSWORD))
+        self.assertEqual(self.client.get('/account/').status_code, 200)
+
+
+class NameTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('someone@example.com', PASSWORD)
+        self.client.force_login(self.user)
+
+    def test_display_name_falls_back_to_the_email(self):
+        self.assertEqual(self.user.display_name, 'someone')
+
+    def test_save_name(self):
+        response = self.client.post('/account/name/', {'name': 'Bea'}, headers=HTMX)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.name, 'Bea')
+        self.assertIn('Name saved', response['HX-Trigger'])
+        # The header's placeholder shows the new initial
+        self.assertRegex(response.content.decode(), r'id="navbar-user"[^>]*hx-swap-oob="true"')
+
+    def test_empty_name_is_refused(self):
+        response = self.client.post('/account/name/', {'name': ''}, headers=HTMX)
+        self.assertContains(response, 'is-invalid')
+        self.assertNotIn('HX-Trigger', response)

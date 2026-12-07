@@ -9,7 +9,7 @@
             <div id="avatar" class="flex items-center gap-4">
                 <c-avatar :user="request.user" size="size-20" text="text-3xl" />
                 <div class="flex min-w-0 flex-col gap-2">
-                    <p class="text-lg font-semibold break-all">{{ request.user.email }}</p>
+                    <p class="text-sm break-all text-base-content/70">{{ request.user.email }}</p>
                     {# Sent as soon as a file is chosen; the answer replaces this section #}
                     <form hx-post="{% url 'users:avatar' %}" hx-encoding="multipart/form-data" hx-trigger="change"
                         hx-target="#avatar" hx-swap="outerHTML" class="flex flex-wrap items-center gap-2">
@@ -34,6 +34,23 @@
                 {% include 'app/header.html#user_menu' with swap_oob=True %}
             {% endif %}
         {% endpartialdef avatar %}
+
+        {% partialdef name inline %}
+            <form id="name" hx-post="{% url 'users:name' %}" hx-target="this" hx-swap="outerHTML" class="flex flex-col gap-1">
+                <label class="label-text" for="{{ name_form.name.id_for_label }}">{{ name_form.name.label }}</label>
+                <div class="flex gap-2">
+                    {% if name_form.name.errors %}{{ name_form.name|add_class:'input is-invalid' }}{% else %}{{ name_form.name|add_class:'input' }}{% endif %}
+                    <button type="submit" class="btn btn-primary">{% translate 'Save' %}</button>
+                </div>
+                {% for error in name_form.name.errors %}
+                    <span class="helper-text text-error">{{ error }}</span>
+                {% endfor %}
+            </form>
+            {% if swap_header %}
+                {# Without a photo, the header shows the name's first letter #}
+                {% include 'app/header.html#user_menu' with swap_oob=True %}
+            {% endif %}
+        {% endpartialdef name %}
 
         <ul class="menu w-full gap-1 rounded-box bg-base-200 p-2">
             <li>
