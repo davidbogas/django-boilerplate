@@ -21,6 +21,8 @@ if settings.DEBUG:
         path('__emails__/', email_preview.index, name='email_preview_index'),
         path('__emails__/<str:name>/', email_preview.preview, name='email_preview'),
     ]
+    if settings.SILK:
+        urlpatterns += [path('__silk__/', include('silk.urls', namespace='silk'))]
     # Uploaded files (nginx serves them in production)
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

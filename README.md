@@ -6,6 +6,7 @@ My personal and very opinionated Django boilerplate for quickly starting project
 - [Django Unfold Admin Panel](https://github.com/unfoldadmin/django-unfold)
 - [Django Simple History](https://github.com/jazzband/django-simple-history)
 - [Django Browser Reload](https://github.com/adamchainz/django-browser-reload)
+- [django-silk](https://github.com/jazzband/django-silk) in development: requests, SQL queries and timings
 - [Django Tailwind](https://github.com/timonweb/django-tailwind) (with [FlyonUI](https://github.com/themeselection/flyonui))
 - [Django Cotton](https://github.com/wrabit/django-cotton)
 - [Django HTMX](https://github.com/adamchainz/django-htmx): pages swap inside an app shell, with native View Transitions
@@ -79,6 +80,7 @@ make help
 - **Django app**: http://localhost:8000
 - **Admin panel**: http://localhost:8000/admin
 - **Email previews** (staff, `DEBUG` only): http://localhost:8000/__emails__/
+- **Requests and SQL queries** ([silk](https://github.com/jazzband/django-silk), staff, `DEBUG` only): http://localhost:8000/__silk__/
 
 ## Development Commands
 

@@ -1,4 +1,5 @@
 import sys
+from importlib.util import find_spec
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -10,6 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = config('SECRET_KEY')
 DEBUG = config('DEBUG', default=False, cast=bool)
+TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'  # See the end of the file
 ON_PRODUCTION = config('ON_PRODUCTION', default=False, cast=bool)
 
 # Comma-separated, e.g. example.com,www.example.com
@@ -129,6 +131,19 @@ if DEBUG:
     INSTALLED_APPS.append('django_browser_reload')
     MIDDLEWARE.append('django_browser_reload.middleware.BrowserReloadMiddleware')
 
+# django-silk (requirements/dev.txt): every request with its SQL queries and timings at
+# /__silk__/, for staff. Development only, and not in tests.
+SILK = DEBUG and not TESTING and find_spec('silk') is not None
+if SILK:
+    INSTALLED_APPS.append('silk')
+    MIDDLEWARE.insert(1, 'silk.middleware.SilkyMiddleware')  # Early: it times the rest
+    SILKY_AUTHENTICATION = True
+    SILKY_AUTHORISATION = True  # Staff only
+    # Not the browser reload stream, files, nor silk itself
+    SILKY_INTERCEPT_FUNC = lambda request: not request.path.startswith(('/__reload__/', '/__silk__/', '/static/', '/media/'))
+    SILKY_MAX_REQUEST_BODY_SIZE = SILKY_MAX_RESPONSE_BODY_SIZE = 64 * 1024  # Bytes: uploads are not stored
+    SILKY_MAX_RECORDED_REQUESTS = 5000  # The oldest are deleted
+
 ROOT_URLCONF = 'config.urls'
 
 TEMPLATES = [
@@ -191,6 +206,7 @@ SOLO_CACHE = 'default'
 IMPERSONATE = {
     'REQUIRE_SUPERUSER': True,
     'USE_HTTP_REFERER': True,  # Back to the page where it started when it stops
+    'URI_EXCLUSIONS': [r'^admin/', r'^__silk__/'],  # These stay the superuser's own session
 }
 
 # Password validation
@@ -385,8 +401,6 @@ LOGGING = {
 }
 
 # Tests: isolated in-memory cache and channel layer, Celery tasks run inline
-TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'
-
 if TESTING:
     CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
     CHANNEL_LAYERS = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}

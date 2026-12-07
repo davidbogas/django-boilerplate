@@ -66,8 +66,9 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 
 ## Dependencies
 
-- `requirements/base.txt` holds everything the app needs to run (pinned, including transitive dependencies); `dev.txt` adds development tools (django-browser-reload, ipython, cookiecutter for `tailwind init`); `prod.txt` adds Gunicorn.
+- `requirements/base.txt` holds everything the app needs to run (pinned, including transitive dependencies); `dev.txt` adds development tools (django-browser-reload, django-silk, ipython, cookiecutter for `tailwind init`); `prod.txt` adds Gunicorn.
 - After changing requirements, rebuild the images (`make build`, then `make up`).
+- Silk (`settings.SILK`: `DEBUG`, not in tests, and installed) records every request with its SQL queries and timings at `/__silk__/` (staff; not files nor the browser reload stream; bodies over 64 KB not stored; passwords masked). Useful to find N+1 queries: compare a page's query count before and after a change. `python manage.py silk_clear_request_log` empties it.
 - Vendored JS in `app/static/js/`: htmx 2.0.11 and its WebSocket extension (`htmx.ws.js`, htmx-ext-ws 2.0.4), from their releases; FlyonUI (`flyonui.js`, 2.4.1) and Notyf (`notyf.min.js`), copied from `theme/static_src/node_modules` (the npm packages that also give their CSS). After updating those npm packages, copy the files again: a test compares them. The app's own JS is `scripts.js`.
 
 ## Project structure

@@ -11,7 +11,7 @@ class MaintenanceModeMiddleware:
     """
 
     EXEMPT = ('admin:', 'account_login', 'account_logout', 'home:healthz', 'home:manifest', 'home:service_worker',
-              'home:offline', 'django-browser-reload:')
+              'home:offline', 'django-browser-reload:', 'silk:')
 
     def __init__(self, get_response):
         self.get_response = get_response

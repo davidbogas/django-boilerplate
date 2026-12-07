@@ -20,7 +20,7 @@ class OnboardingMiddleware:
     """
 
     EXEMPT = ('account_', 'admin:', 'users:welcome', 'users:avatar', 'home:healthz',
-              'home:manifest', 'home:service_worker', 'home:offline', 'email_preview', 'django-browser-reload:')
+              'home:manifest', 'home:service_worker', 'home:offline', 'email_preview', 'django-browser-reload:', 'silk:')
 
     def __init__(self, get_response):
         self.get_response = get_response
