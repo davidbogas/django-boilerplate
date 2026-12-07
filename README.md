@@ -107,6 +107,7 @@ The project includes a Makefile with useful commands:
 | `CSRF_TRUSTED_ORIGINS` | Comma-separated, e.g. `https://example.com`; defaults to `SITE_URL` |
 | `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS` | Production only, off by default (the proxy usually redirects to HTTPS). Enable HSTS only once HTTPS works everywhere |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | Database |
+| `NGINX_PORT` | Production: local port of the stack's nginx (bound to 127.0.0.1, default 8080), for the server's reverse proxy |
 | `LOG_LEVEL` | Default `INFO` |
 | `REDIS_URL` | Default `redis://redis:6379` (the Compose service). Celery uses database 0, the cache 1 and Channels 2 |
 | `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Default to database 0 of `REDIS_URL` |
@@ -126,6 +127,8 @@ docker compose --profile prod up -d
 ```
 
 The images do not contain `.env`: Compose passes it to the containers as environment variables. The CSS is built when the image is built, and `web_prod` collects the static files and applies migrations on start.
+
+nginx listens only on `127.0.0.1:${NGINX_PORT}` (default 8080): put the server's reverse proxy in front of it, terminating TLS and forwarding `X-Forwarded-Proto`, which nginx passes on to Django. nginx re-resolves the app containers' names, so `docker compose up -d --build` does not need an nginx restart.
 
 To try the production stack on your machine first, run `make prod-local` (http://localhost:8080, with the development database).
 
