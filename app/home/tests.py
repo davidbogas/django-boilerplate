@@ -60,6 +60,10 @@ class HomeTests(TestCase):
         self.assertIn('maximum-scale=1, user-scalable=no', html)
         self.assertIn("setProperty('--app-height'", html)
 
+    def test_htmx_history_is_off(self):
+        # scripts.js keeps its own history (pages are swapped back from the server's HTML)
+        self.assertContains(self.client.get('/'), '"historyEnabled": false')
+
     def test_page_navigation_sends_the_content_with_header_and_footer_out_of_band(self):
         response = self.client.get('/', headers={'HX-Request': 'true', 'HX-Target': 'app-content'})
         html = response.content.decode()

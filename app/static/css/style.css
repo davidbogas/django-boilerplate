@@ -17,3 +17,44 @@ body.app-shell {
 .app-frame {
     padding-bottom: 1.5rem;
 }
+
+/* Page transitions: native View Transitions ("Page navigation" in js/scripts.js).
+   Only the content slides; header and footer change in place. */
+#app-content {
+    view-transition-name: app-content;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+}
+
+/* Keep the sliding pages inside the content column */
+::view-transition-group(app-content) {
+    overflow: clip;
+}
+
+::view-transition-old(app-content),
+::view-transition-new(app-content) {
+    animation-duration: 500ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: both;
+}
+
+html[data-nav-direction="left"]::view-transition-new(app-content) { animation-name: page-in-from-right; }
+html[data-nav-direction="left"]::view-transition-old(app-content) { animation-name: page-out-to-left; }
+html[data-nav-direction="right"]::view-transition-new(app-content) { animation-name: page-in-from-left; }
+html[data-nav-direction="right"]::view-transition-old(app-content) { animation-name: page-out-to-right; }
+
+@keyframes page-in-from-right { from { transform: translateX(100%); } }
+@keyframes page-in-from-left { from { transform: translateX(-100%); } }
+@keyframes page-out-to-left { to { transform: translateX(-25%); opacity: 0; } }
+@keyframes page-out-to-right { to { transform: translateX(25%); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}

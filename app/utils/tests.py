@@ -132,6 +132,7 @@ class NavigateTests(SimpleTestCase):
         self.assertIn('hx-get="/next/"', html)
         self.assertIn('hx-target="#app-content"', html)
         self.assertIn('hx-trigger="load once"', html)
+        self.assertIn('transition:true', html)
         self.assertIn('data-direction="right"', html)
         self.assertEqual(json.loads(response['HX-Trigger']), {'toast': {'level': 'success', 'message': 'Saved'}})
 
@@ -195,6 +196,7 @@ class HeaderTests(SimpleTestCase):
         self.assertIn('hx-get="/"', html)
         self.assertIn('hx-target="#app-content"', html)
         self.assertIn('hx-push-url="true"', html)
+        self.assertIn('hx-swap="innerHTML transition:true scroll:top"', html)
         self.assertIn('data-direction="right"', html)
         self.assertNotIn('hx-get', self.render('/'))
 

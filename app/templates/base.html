@@ -10,6 +10,8 @@ context (no request, no user): nothing here may depend on it.
         {# Like a native app: no zoom (iOS ignores user-scalable=no; touch-action in css/style.css) #}
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
+        {# History is handled in scripts.js: no snapshots of the page #}
+        <meta name="htmx-config" content='{"historyEnabled": false, "historyCacheSize": 0}'>
         <title>{% block title %}{% include 'title.html' %}{% endblock title %}</title>
         <script>
             // The visible height, for the app shell (css/style.css). 100dvh should be enough,

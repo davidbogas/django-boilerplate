@@ -7,7 +7,7 @@ the URL. `direction` (left/right) is the way the page slides. Other attributes
 <a href="{{ url }}" class="{{ class }}"
     hx-get="{{ url }}"
     hx-target="#app-content"
-    hx-swap="innerHTML scroll:top"
+    hx-swap="innerHTML transition:true scroll:top"
     hx-sync="#app-content:replace"
     hx-push-url="true"
     data-direction="{{ direction }}" {{ attrs }}>{{ slot }}</a>

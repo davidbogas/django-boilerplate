@@ -1,3 +1,109 @@
+// Page navigation -------------------------------------------------------------------
+//
+// <c-link> and <c-redirect> swap the next page into #app-content with
+// hx-swap="innerHTML transition:true", so htmx wraps the swap in a native View
+// Transition. Their data-direction (left/right) goes on <html data-nav-direction>
+// for the CSS in css/style.css. Browsers without View Transitions just swap.
+
+document.body.addEventListener('htmx:beforeSwap', (e) => {
+  if (e.detail.target.id !== 'app-content') return;
+  document.documentElement.dataset.navDirection = e.detail.requestConfig.elt.dataset.direction || 'left';
+});
+
+
+// History ---------------------------------------------------------------------------
+//
+// htmx's own history is off (the htmx-config meta in base.html): on "back" it restores
+// a snapshot of the live DOM, with FlyonUI components already set up (duplicated),
+// menus open without their handlers and old toasts. Instead:
+//
+// - Page navigations (hx-push-url="true") push the URL here, before the swap, so
+//   Chrome on Android captures the page being left for its back gesture animation.
+// - The server's HTML of each page (never the live DOM) is kept in memory. Back and
+//   forward swap it in at once, so the page is already there when the browser's own
+//   animation ends. Pages not kept are loaded again from the server, and any request
+//   that changes data (POST, PUT, PATCH, DELETE) empties the cache.
+// - Back and forward return to where the page was scrolled.
+
+let historyIndex = history.state?.appIndex ?? 0;
+history.replaceState({ ...history.state, app: true, appIndex: historyIndex }, '');
+
+const pageCache = new Map();
+const PAGE_CACHE_SIZE = 30;
+const scrollPositions = new Map();  // Scroll of #app-content when each entry was left
+let pendingScroll = null;  // To restore after the next swap of #app-content
+
+function currentPath() {
+  return location.pathname + location.search;
+}
+
+function cachePage(path, html) {
+  // Toasts were shown when the page arrived: not again on back/forward
+  html = html.replace(/<div hidden data-toasts="[^"]*"><\/div>/g, '');
+  pageCache.delete(path);
+  pageCache.set(path, html);
+  if (pageCache.size > PAGE_CACHE_SIZE) pageCache.delete(pageCache.keys().next().value);
+}
+
+document.body.addEventListener('htmx:beforeSwap', (e) => {
+  const config = e.detail.requestConfig;
+  if (e.detail.target.id !== 'app-content' || !e.detail.shouldSwap || config.verb !== 'get') return;
+  const path = e.detail.pathInfo.responsePath || e.detail.pathInfo.finalRequestPath;
+  cachePage(path, e.detail.serverResponse);
+  if (config.elt.getAttribute('hx-push-url') !== 'true') return;
+  scrollPositions.set(historyIndex, e.detail.target.scrollTop);
+  pendingScroll = null;
+  historyIndex += 1;
+  history.pushState({ app: true, appIndex: historyIndex }, '', path);
+});
+
+document.body.addEventListener('htmx:afterRequest', (e) => {
+  if (e.detail.successful && e.detail.requestConfig.verb !== 'get') pageCache.clear();
+});
+
+window.addEventListener('popstate', (e) => {
+  if (!e.state?.app) return;
+  const content = document.getElementById('app-content');
+  if (!content) {
+    location.reload();  // A page outside the app shell
+    return;
+  }
+  // Chrome on Android animates back/forward itself (with a capture of the page):
+  // a transition afterwards would show the change twice
+  const animated = Boolean(e.hasUAVisualTransition);
+  const direction = e.state.appIndex < historyIndex ? 'right' : 'left';
+  scrollPositions.set(historyIndex, content.scrollTop);
+  historyIndex = e.state.appIndex;
+  pendingScroll = scrollPositions.get(historyIndex) ?? 0;
+
+  // Whatever was open on the page we leave
+  window.HSDropdown?.closeCurrentlyOpened(null, false);
+  document.querySelectorAll('.overlay.open').forEach((el) => window.HSOverlay?.close(el));
+
+  const html = pageCache.get(currentPath());
+  if (html !== undefined) {
+    document.documentElement.dataset.navDirection = direction;
+    htmx.swap(content, html, { swapStyle: 'innerHTML', transition: !animated }, {});
+    return;
+  }
+
+  const source = document.createElement('a');
+  source.className = 'hidden';
+  source.dataset.direction = direction;
+  source.setAttribute('hx-sync', '#app-content:replace');
+  document.getElementById('hx-dummy').append(source);
+  htmx.ajax('GET', currentPath(), {
+    source, target: '#app-content', swap: `innerHTML transition:${!animated}`,
+  }).finally(() => source.remove());
+});
+
+document.body.addEventListener('htmx:afterSwap', (e) => {
+  if (e.target.id !== 'app-content' || pendingScroll === null) return;
+  e.target.scrollTop = pendingScroll;  // Inside the view transition, so its new image has it
+  pendingScroll = null;
+});
+
+
 // Toasts ------------------------------------------------------------------------------
 //
 // Notyf, styled by FlyonUI (theme/static_src/src/styles.css imports both CSS files).
