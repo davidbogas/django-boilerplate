@@ -41,6 +41,9 @@ services:
       - redis
     volumes:
       - ./app:/app/app
+      # Uploaded files live in the repo folders (ignored by git), so rebuilds keep them
+      - ./public/media:/app/public/media
+      - ./private/media:/app/private/media
     ports:
       - "8000:8000"
     networks:
@@ -64,6 +67,7 @@ services:
     volumes:
       - static_data:/app/public/static
       - media_data:/app/public/media
+      - private_media_data:/app/private/media
     networks:
       - app_network
     restart: unless-stopped
@@ -105,6 +109,9 @@ services:
       - web
     volumes:
       - ./app:/app/app
+      # Uploaded files live in the repo folders (ignored by git), so rebuilds keep them
+      - ./public/media:/app/public/media
+      - ./private/media:/app/private/media
     networks:
       - app_network
     restart: unless-stopped
@@ -124,6 +131,10 @@ services:
       - postgres
       - redis
       - web_prod
+    volumes:
+      # Tasks may read or write uploaded files
+      - media_data:/app/public/media
+      - private_media_data:/app/private/media
     networks:
       - app_network
     restart: unless-stopped
@@ -146,6 +157,9 @@ services:
       - web
     volumes:
       - ./app:/app/app
+      # Uploaded files live in the repo folders (ignored by git), so rebuilds keep them
+      - ./public/media:/app/public/media
+      - ./private/media:/app/private/media
     networks:
       - app_network
     restart: unless-stopped
@@ -198,6 +212,8 @@ volumes:
     name: ${PROJECT_NAME}_static_data
   media_data:
     name: ${PROJECT_NAME}_media_data
+  private_media_data:
+    name: ${PROJECT_NAME}_private_media_data
 
 networks:
   app_network:

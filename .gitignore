@@ -16,8 +16,5 @@ node_modules/
 __pycache__/
 *.pyc
 
-# Docker
-docker-compose.yml
-
 # VSCode
 .vscode/
