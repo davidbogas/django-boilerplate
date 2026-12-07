@@ -317,6 +317,11 @@ document.addEventListener('click', async (e) => {
 // the page slides in with its components ready. (htmx:after:swap would be too late:
 // it fires once the transition has finished.)
 
+// FlyonUI creates its overlay list on window load, but its resize handler reads it
+// without checking: a resize before then (the address bar on a phone, turning it)
+// threw. autoInit() keeps a list that already exists. (scripts.js loads before it.)
+window.$hsOverlayCollection ??= [];
+
 let flyonuiInitQueued = false;
 
 document.addEventListener('htmx:after:settle', () => {
