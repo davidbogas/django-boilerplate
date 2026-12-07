@@ -1,4 +1,4 @@
-{% load static tailwind_tags custom_tags %}
+{% load static tailwind_tags custom_tags i18n %}
 {% comment %}
 Base of every page, error pages included. 500.html is rendered without any
 context (no request, no user): nothing here may depend on it.
@@ -9,8 +9,9 @@ all of it first (e.g. allauth/layouts/manage.html sets the page title).
 {% block document %}
 <!DOCTYPE html>
 {% user_theme as html_theme %}
+{% get_current_language as LANGUAGE_CODE %}
 {# Without data-theme the page follows the device (light or dark) #}
-<html lang="en"{% if html_theme != 'system' %} data-theme="{{ html_theme }}"{% endif %}>
+<html lang="{{ LANGUAGE_CODE }}"{% if html_theme != 'system' %} data-theme="{{ html_theme }}"{% endif %}>
     <head>
         <meta charset="UTF-8">
         {# Like a native app: no zoom (iOS ignores user-scalable=no; touch-action in css/style.css) #}

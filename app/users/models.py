@@ -1,5 +1,6 @@
 import hashlib
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -60,6 +61,17 @@ class User(AbstractUser):
         return hash_hex[:8]
 
     theme = models.CharField(_('Theme'), max_length=10, choices=Theme.choices, default=Theme.SYSTEM)
+    # A code from settings.LANGUAGES, or empty to follow the browser (no choices here:
+    # adding a language needs no migration)
+    language = models.CharField(_('Language'), max_length=10, blank=True)
+    # Last language seen from the browser, for what is sent without a request (emails,
+    # notifications) to users who follow the browser
+    browser_language = models.CharField(max_length=10, blank=True, editable=False)
+
+    @property
+    def notification_language(self):
+        """Language for emails and notifications sent without a request."""
+        return self.language or self.browser_language or settings.LANGUAGE_CODE
 
     @property
     def display_name(self):

@@ -23,9 +23,9 @@ class CustomUserAdmin(UserAdmin, ModelAdmin):
 
     fieldsets = (
         (None, {'fields': ('email', 'username', 'password')}),
-        ('Personal info', {'fields': ('name', 'avatar', 'first_name', 'last_name')}),
-        ('Permissions', {'fields': ('is_staff', 'is_active', 'groups', 'user_permissions')}),
-        ('Important dates', {'fields': ('date_joined', 'last_login')}),
+        (_('Personal info'), {'fields': ('name', 'avatar', 'first_name', 'last_name')}),
+        (_('Permissions'), {'fields': ('is_staff', 'is_active', 'groups', 'user_permissions')}),
+        (_('Important dates'), {'fields': ('date_joined', 'last_login')}),
     )
     add_fieldsets = (
         (None, {

@@ -101,3 +101,26 @@ class VendoredScriptsTests(SimpleTestCase):
             with self.subTest(name):
                 vendored = (APP_DIR / 'static' / 'js' / name).read_bytes()
                 self.assertEqual(vendored, (self.NODE_MODULES / source).read_bytes(), f'Copy {source} to static/js/{name}')
+
+
+class TranslationsTests(SimpleTestCase):
+    """Catalogues in LOCALE_PATHS ("Translations" in CLAUDE.md)."""
+
+    def catalogues(self):
+        return [po for path in settings.LOCALE_PATHS for po in Path(path).glob('*/LC_MESSAGES/*.po')]
+
+    def test_every_language_has_its_catalogue(self):
+        languages = {po.parts[-3] for po in self.catalogues()}
+        for code, name in settings.LANGUAGES:
+            if code != settings.LANGUAGE_CODE:
+                with self.subTest(code):
+                    self.assertIn(code, languages, f'No catalogue for {name}: run makemessages -l {code}')
+
+    def test_no_fuzzy_entries_and_compiled(self):
+        # msgfmt leaves fuzzy entries out of the .mo: those texts would show untranslated
+        for po in self.catalogues():
+            with self.subTest(str(po)):
+                entries = po.read_text(encoding='utf-8').split('\n\n')[1:]  # Not the header
+                fuzzy = [e for e in entries if any(line.startswith('#,') and 'fuzzy' in line for line in e.splitlines())]
+                self.assertEqual(fuzzy, [])
+                self.assertTrue(po.with_suffix('.mo').exists(), f'Run compilemessages for {po}')

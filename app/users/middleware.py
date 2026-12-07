@@ -2,6 +2,7 @@ from urllib.parse import urlencode
 
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils import translation
 from django_htmx.http import HttpResponseClientRedirect
 
 from .adapter import ONBOARDING_SESSION_KEY
@@ -36,3 +37,28 @@ class OnboardingMiddleware:
         if request.htmx:
             return HttpResponseClientRedirect(url)
         return redirect(url)
+
+
+class UserLanguageMiddleware:
+    """
+    The language chosen in the account, if any. Runs after LocaleMiddleware (the
+    browser's language) and only overrides it for users who chose one. For the
+    others it remembers the browser's (User.browser_language), for what is sent
+    without a request.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = getattr(request, 'user', None)
+        if user is not None and user.is_authenticated:
+            if user.language:
+                translation.activate(user.language)
+                request.LANGUAGE_CODE = user.language
+            else:
+                detected = translation.get_language()
+                if detected and detected != user.browser_language:
+                    user._meta.model.objects.filter(pk=user.pk).update(browser_language=detected)
+                    user.browser_language = detected
+        return self.get_response(request)

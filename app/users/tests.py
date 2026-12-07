@@ -292,3 +292,34 @@ class ThemeTests(TestCase):
         self.client.post('/account/preferences/', {'theme': 'purple'}, headers=HTMX)
         self.user.refresh_from_db()
         self.assertEqual(self.user.theme, 'light')
+
+
+@override_settings(LANGUAGES=[('en', 'English'), ('es', 'Español')])
+class LanguageTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('someone@example.com', PASSWORD)
+        self.client.force_login(self.user)
+
+    def test_follows_the_browser_and_remembers_it(self):
+        response = self.client.get('/account/', headers={'Accept-Language': 'es'})
+        self.assertContains(response, '<html lang="es">', html=False)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.browser_language, 'es')
+        self.assertEqual(self.user.notification_language, 'es')
+
+    def test_the_users_choice_wins(self):
+        response = self.client.post('/account/preferences/', {'theme': 'system', 'language': 'es'}, headers=HTMX)
+        # A whole reload, so every text changes
+        self.assertEqual((response.status_code, response['HX-Refresh']), (204, 'true'))
+        response = self.client.get('/account/', headers={'Accept-Language': 'en'})
+        self.assertContains(response, '<html lang="es">', html=False)
+
+    def test_choice_offered_with_more_than_one_language(self):
+        self.assertContains(self.client.get('/account/'), 'name="language"')
+        with self.settings(LANGUAGES=[('en', 'English')]):
+            self.assertNotContains(self.client.get('/account/'), 'name="language"')
+
+    def test_unknown_languages_are_refused(self):
+        self.client.post('/account/preferences/', {'theme': 'system', 'language': 'xx'}, headers=HTMX)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.language, '')

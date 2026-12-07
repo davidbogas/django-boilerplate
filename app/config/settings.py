@@ -77,6 +77,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',  # The browser's language (Accept-Language)
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -85,6 +86,7 @@ MIDDLEWARE = [
     'django_htmx.middleware.HtmxMiddleware',
     'utils.middleware.HtmxLoginRedirectMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+    'users.middleware.UserLanguageMiddleware',  # Or the one chosen in the account
     'users.middleware.OnboardingMiddleware',
     'simple_history.middleware.HistoryRequestMiddleware',
 ]
@@ -207,7 +209,9 @@ SERVER_EMAIL = config('SERVER_EMAIL', default=DEFAULT_FROM_EMAIL)
 
 LANGUAGE_CODE = 'en'
 
-LANGUAGES= [
+# Languages of the interface, each with its catalogue in locale/ ("Translations" in
+# CLAUDE.md). With more than one, the account page offers the choice.
+LANGUAGES = [
     ('en', 'English'),
 ]
 

@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -56,12 +57,20 @@ def name(request):
 @login_required
 @require_POST
 def preferences(request):
-    """Theme (applied at once by scripts.js when it changes, saved here)."""
+    """
+    Theme (applied at once by scripts.js when it changes, saved here) and language
+    (a whole reload, so every text changes).
+    """
+    previous_language = request.user.language
     form = PreferencesForm(request.POST, instance=request.user)
-    if form.is_valid():
-        form.save()
-    else:
+    if not form.is_valid():
         request.user.refresh_from_db(fields=list(form.fields))
+        return render(request, 'users/account.html#preferences', {'preferences_form': form})
+    form.save()
+    if request.user.language != previous_language:
+        response = HttpResponse(status=204)
+        response['HX-Refresh'] = 'true'
+        return response
     return render(request, 'users/account.html#preferences', {'preferences_form': form})
 
 

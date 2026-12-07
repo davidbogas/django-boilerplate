@@ -94,6 +94,21 @@ The app is a shell (`templates/app/base.html`): header, a scrolling `#app-conten
 
 FlyonUI's `light` and `dark` themes (plugin options in `theme/static_src/src/styles.css`). `User.theme` is `system`, `light` or `dark`: `base.html` sets `data-theme` on `<html>` only for light/dark; without it the page follows the device, because the dark theme's `prefers-color-scheme` rule is scoped to `:root:not([data-theme])`. Pages without a user (500.html, signed out) follow the device. The `theme-color` metas (`templates/theme.html`, colours in `settings.THEME_COLORS`: each theme's base-100) colour the browser's bars the same way. On the account page the theme applies at once (`applyTheme()` in `scripts.js`, for selects with `data-theme-select`) and is saved by its form. Use theme colours (`bg-base-100`, `text-base-content`…) rather than fixed ones so both themes work.
 
+## Translations
+
+The interface is in English and ready for more languages; none is added yet.
+
+- Every UI text goes through `{% translate %}` / `{% blocktranslate %}` or `gettext` (`gettext_lazy` at import time: models, forms, settings). JS gets its texts from the templates (e.g. `data-` attributes), not hard-coded.
+- Language: `LocaleMiddleware` takes the browser's; `users.middleware.UserLanguageMiddleware` uses `User.language` instead when the user chose one in the account (the select appears with more than one language; a change reloads the page). For users who follow the browser it stores `User.browser_language`; `User.notification_language` is what emails and notifications sent without a request should use (`translation.override(...)`). WebSocket consumers have no language middleware: their texts come out in `LANGUAGE_CODE`.
+- Adding a language (e.g. Spanish):
+  1. Add `('es', 'Español')` to `LANGUAGES` in `config/settings.py`.
+  2. `docker exec -w /app/app app_web python manage.py makemessages -l es --ignore 'theme/static_src/*'`
+  3. Translate `app/locale/es/LC_MESSAGES/django.po` (no `fuzzy` entries left: msgfmt skips them).
+  4. `docker exec -w /app/app app_web python manage.py compilemessages -l es --ignore 'theme/*'`, and `docker exec app_web chown -R 1000:1000 /app/app/locale` (files written by the container belong to root).
+  5. Commit both the `.po` and the `.mo`. Tests fail if a language in `LANGUAGES` has no catalogue, if a catalogue has fuzzy entries or is not compiled.
+- After changing texts, repeat steps 2 to 5 for each language.
+- To change how Django's or allauth's strings read in a language, list them in `utils/i18n.py` so they land in the app's catalogue, which takes precedence.
+
 ## Toasts
 
 Notyf toasts styled by FlyonUI: they need both `notyf/notyf.min.css` and FlyonUI's `flyonui/src/vendor/notyf.css`, imported in `theme/static_src/src/styles.css`. Two ways to show one:

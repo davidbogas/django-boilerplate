@@ -54,9 +54,13 @@
 
         {% partialdef preferences inline %}
             {# Saved as soon as a value changes #}
-            <form id="preferences" hx-post="{% url 'users:preferences' %}" hx-trigger="change" hx-target="this" hx-swap="outerHTML" class="flex flex-col gap-1">
-                <label class="label-text" for="{{ preferences_form.theme.id_for_label }}">{{ preferences_form.theme.label }}</label>
-                {{ preferences_form.theme|add_class:'select' }}
+            <form id="preferences" hx-post="{% url 'users:preferences' %}" hx-trigger="change" hx-target="this" hx-swap="outerHTML" class="flex flex-col gap-4">
+                {% for field in preferences_form %}
+                    <div class="flex flex-col gap-1">
+                        <label class="label-text" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field|add_class:'select' }}
+                    </div>
+                {% endfor %}
             </form>
         {% endpartialdef preferences %}
 
