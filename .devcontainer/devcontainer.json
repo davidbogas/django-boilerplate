@@ -52,7 +52,8 @@
 				"josee9988.minifyall",
 				"ms-python.vscode-pylance",
 				"ms-python.python",
-				"bradlc.vscode-tailwindcss"
+				"bradlc.vscode-tailwindcss",
+				"anthropic.claude-code"
 			]
 		}
 	}
