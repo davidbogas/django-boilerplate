@@ -7,9 +7,19 @@ context (no request, no user): nothing here may depend on it.
 <html lang="en" data-theme="light">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {# Like a native app: no zoom (iOS ignores user-scalable=no; touch-action in css/style.css) #}
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
         <title>{% block title %}{% include 'title.html' %}{% endblock title %}</title>
+        <script>
+            // The visible height, for the app shell (css/style.css). 100dvh should be enough,
+            // but some Android WebViews get it wrong by the height of the address bar.
+            (function () {
+                const setAppHeight = () => document.documentElement.style.setProperty('--app-height', `${window.innerHeight}px`);
+                setAppHeight();
+                window.addEventListener('resize', setAppHeight);
+            })();
+        </script>
         <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
         <script src="{% static 'js/htmx.min.js' %}" defer></script>
         <script src="{% static 'js/htmx.ws.js' %}" defer></script>

@@ -55,6 +55,11 @@ class HomeTests(TestCase):
         self.assertContains(response, 'hx-headers=\'{"X-CSRFToken": "')
         self.assertIn('HX-Request', response['Vary'])
 
+    def test_shell_height_is_measured_and_zoom_is_off(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn('maximum-scale=1, user-scalable=no', html)
+        self.assertIn("setProperty('--app-height'", html)
+
     def test_page_navigation_sends_the_content_with_header_and_footer_out_of_band(self):
         response = self.client.get('/', headers={'HX-Request': 'true', 'HX-Target': 'app-content'})
         html = response.content.decode()

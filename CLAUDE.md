@@ -73,6 +73,7 @@ The app is a shell (`templates/app/base.html`): header, a scrolling `#app-conten
 - In htmx navigations `<c-frame>` also sends the `<title>` (`templates/title.html`, from the `title` context variable), the header and footer (out of band) and pending toasts. A view gives `title` and `back_url` for a back arrow with the title in the header; `safe_referer(request, default)` is a safe back URL.
 - Links between pages: `<c-link url="..." direction="left|right">` (direction is the way the page slides; other attributes pass through). The footer items and their order are in `utils/navigation.py`.
 - After a successful POST, `navigate(request, url, message=None, direction=..., level=...)`: htmx requests get a `<c-redirect>` (loads the page into `#app-content`, swapped into the hidden `#hx-dummy`) plus a toast; others a redirect plus a Django message. `refuse(message)` rejects an in-place action: 204 and an error toast.
+- The shell's height is `--app-height`, measured in `base.html` (`window.innerHeight`; some WebViews get `100dvh` wrong). Zoom is off like in a native app: viewport meta plus `touch-action: pan-x pan-y` on `html` (iOS ignores `user-scalable=no`).
 - `base.html` puts the CSRF token in `hx-headers` on `<body>`, so htmx POSTs need no `{% csrf_token %}` (forms that also work without htmx still need it).
 
 ## Toasts

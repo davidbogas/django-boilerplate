@@ -1,8 +1,16 @@
+/* Like a native app: no pinch or double-tap zoom. The viewport meta asks for it, but
+   iOS Safari ignores user-scalable=no and follows touch-action. Scrolling still works. */
+html {
+    touch-action: pan-x pan-y;
+}
+
 /* The app shell (templates/app/base.html): header, scrolling content, footer */
 body.app-shell {
     display: grid;
     grid-template-rows: auto 1fr auto;
     height: 100dvh;
+    /* Measured in base.html: some WebViews get 100dvh wrong */
+    height: var(--app-height, 100dvh);
 }
 
 /* A little room under the last item, so it does not touch the footer */
