@@ -3,6 +3,9 @@ set -e
 
 echo "🚀 Starting devcontainer setup..."
 
+# A new volume is created owned by root: give Claude Code's data folder to the user
+sudo chown -R "$(id -u):$(id -g)" "$HOME/.claude"
+
 # Update system and install required packages
 echo "📦 Installing system packages..."
 sudo apt-get update

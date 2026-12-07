@@ -26,6 +26,11 @@
 	"remoteEnv": {
 		"PYTHONPATH": "${containerWorkspaceFolder}/app"
 	},
+	// Claude Code's data (chat sessions, memory, sign-in) in a volume, so it survives
+	// rebuilding the container. One volume per devcontainer.
+	"mounts": [
+		"source=claude-code-${devcontainerId},target=/home/vscode/.claude,type=volume"
+	],
 	// The dev server on every interface of the host, like runserver 0.0.0.0: a phone on
 	// the same network opens http://<the computer's IP>:8000 (README). Published by Docker
 	// when the container is created, so it does not depend on the editor's port forwarding.
