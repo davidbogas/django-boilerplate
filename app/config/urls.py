@@ -8,6 +8,7 @@ urlpatterns = [
     path('accounts/', include('allauth.urls')),
     path('', include('users.urls')),
     path('notifications/', include('notifications.urls')),
+    path('impersonate/', include('impersonate.urls')),
     path('', include('home.urls')),
 ]
 

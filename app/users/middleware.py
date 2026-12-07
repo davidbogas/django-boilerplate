@@ -46,7 +46,7 @@ class UserLanguageMiddleware:
     The language chosen in the account, if any. Runs after LocaleMiddleware (the
     browser's language) and only overrides it for users who chose one. For the
     others it remembers the browser's (User.browser_language), for what is sent
-    without a request.
+    without a request; not while a superuser views the site as them (django-impersonate).
     """
 
     def __init__(self, get_response):
@@ -58,7 +58,7 @@ class UserLanguageMiddleware:
             if user.language:
                 translation.activate(user.language)
                 request.LANGUAGE_CODE = user.language
-            else:
+            elif not getattr(user, 'is_impersonate', False):
                 detected = translation.get_language()
                 if detected and detected != user.browser_language:
                     user._meta.model.objects.filter(pk=user.pk).update(browser_language=detected)

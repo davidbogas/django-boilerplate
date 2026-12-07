@@ -44,6 +44,10 @@ Settings read the environment (and `.env`) with python-decouple; every variable 
 - Sign-ups open: `AccountAdapter.is_open_for_signup()`; when closed allauth shows its "Sign up closed" page.
 - Send emails: `EMAIL_BACKEND` is `siteconfig.mail.SiteEmailBackend`, which sends with `REAL_EMAIL_BACKEND` (the env's `EMAIL_BACKEND`) or only prints them to the console.
 
+## Viewing the site as another user
+
+django-impersonate (`IMPERSONATE` in settings): superusers only, never as another superuser. The admin's user list has a "View as" column (`CustomUserAdmin.view_as`, superusers only); `/impersonate/stop/` goes back to the page where it started. While it lasts `request.user` is the other user (`request.user.is_impersonate`, `request.impersonator`), the header shows a notice with a link to stop, and `/admin/` stays the superuser's own session. `UserLanguageMiddleware` does not store the browser's language on the user meanwhile; the service worker drops its stored pages on `/impersonate/`. The live updates WebSocket has no such middleware: it follows the superuser. Sessions are listed in the admin (Impersonation logs).
+
 ## Static files
 
 With `DEBUG` off, static files use `ManifestStaticFilesStorage`: `collectstatic` adds a content hash to each name, and nginx serves `/static/` as immutable for a year. Always link static files with `{% static %}` / `static()`, never a hard-coded `/static/...` path; a reference to a missing file raises an error (a test runs `collectstatic` with the manifest storage). Development and tests use plain names. The favicon is `static/images/favicon.svg`.

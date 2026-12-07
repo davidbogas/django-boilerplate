@@ -180,7 +180,7 @@ class PWATests(TestCase):
         never_cache = re.search(r'const NEVER_CACHE = \[(.*)\];', body).group(1)
         for path in ('/accounts/', '/admin/', '/__', '/ws/', '/serviceworker.js', '/manifest.json'):
             self.assertIn(f"'{path}'", never_cache)
-        self.assertIn("const CLEAR_PAGES = ['/accounts/login/', '/accounts/signup/', '/accounts/logout/'];", body)
+        self.assertIn("const CLEAR_PAGES = ['/accounts/login/', '/accounts/signup/', '/accounts/logout/', '/impersonate/'];", body)
 
     def test_precached_files_exist_and_cover_the_offline_page(self):
         precache = json.loads(re.search(r'const PRECACHE = (\[.*?\]);', self.service_worker()).group(1))

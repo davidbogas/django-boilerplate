@@ -3,6 +3,7 @@ import tempfile
 from io import BytesIO
 
 from django import forms
+from django.contrib.auth.models import Permission
 from django.core import mail
 from django.template import Context, Template
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -323,3 +324,63 @@ class LanguageTests(TestCase):
         self.client.post('/account/preferences/', {'theme': 'system', 'language': 'xx'}, headers=HTMX)
         self.user.refresh_from_db()
         self.assertEqual(self.user.language, '')
+
+
+class ImpersonateTests(TestCase):
+    """django-impersonate: superusers view the site as another user from the admin's list."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(email='root@example.com', password=PASSWORD, name='Root')
+        self.user = User.objects.create_user(email='ana@example.com', password=PASSWORD, name='Ana')
+
+    def test_a_superuser_views_the_site_as_the_user_and_stops(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(f'/impersonate/{self.user.pk}/', HTTP_REFERER='http://testserver/notifications/')
+        self.assertEqual(response.status_code, 302)
+
+        response = self.client.get('/')
+        self.assertEqual(response.wsgi_request.user, self.user)
+        self.assertTrue(response.wsgi_request.user.is_impersonate)
+        self.assertContains(response, 'Viewing the site as Ana.')
+        self.assertContains(response, 'href="/impersonate/stop/"')
+
+        # The admin stays the superuser's own session
+        response = self.client.get('/admin/users/user/')
+        self.assertEqual(response.wsgi_request.user, self.admin)
+
+        response = self.client.get('/impersonate/stop/')
+        self.assertRedirects(response, 'http://testserver/notifications/', fetch_redirect_response=False)
+        response = self.client.get('/')
+        self.assertEqual(response.wsgi_request.user, self.admin)
+        self.assertNotContains(response, 'Viewing the site as')
+
+    def test_only_superusers_may_and_never_as_another_superuser(self):
+        staff = User.objects.create_user(email='staff@example.com', password=PASSWORD, name='Staff', is_staff=True)
+        self.client.force_login(staff)
+        self.client.get(f'/impersonate/{self.user.pk}/')
+        self.assertEqual(self.client.get('/').wsgi_request.user, staff)
+
+        other = User.objects.create_superuser(email='root2@example.com', password=PASSWORD, name='Root 2')
+        self.client.force_login(self.admin)
+        self.client.get(f'/impersonate/{other.pk}/')
+        self.assertEqual(self.client.get('/').wsgi_request.user, self.admin)
+
+    def test_the_admin_list_links_ordinary_users_for_superusers_only(self):
+        self.client.force_login(self.admin)
+        response = self.client.get('/admin/users/user/')
+        self.assertContains(response, f'href="/impersonate/{self.user.pk}/"')
+        self.assertNotContains(response, f'href="/impersonate/{self.admin.pk}/"')
+
+        staff = User.objects.create_user(email='staff@example.com', password=PASSWORD, name='Staff', is_staff=True)
+        staff.user_permissions.add(*Permission.objects.filter(codename='view_user'))
+        self.client.force_login(staff)
+        response = self.client.get('/admin/users/user/')
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, '/impersonate/')
+
+    def test_the_browser_language_is_not_stored_while_impersonating(self):
+        self.client.force_login(self.admin)
+        self.client.get(f'/impersonate/{self.user.pk}/')
+        self.client.get('/', HTTP_ACCEPT_LANGUAGE='en')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.browser_language, '')

@@ -14,6 +14,7 @@ My personal and very opinionated Django boilerplate for quickly starting project
 - [Celery](https://github.com/celery/celery) with [Redis](https://redis.io/) for background tasks (periodic tasks in `CELERY_BEAT_SCHEDULE`)
 - [Django Channels](https://channels.readthedocs.io/) for WebSockets: pages refresh the regions that a change affects, live
 - Site configuration in the admin ([django-solo](https://github.com/lazybird/django-solo)): maintenance mode, sign-ups open or closed, emails sent or only logged
+- Superusers can view the site as another user ([django-impersonate](https://code.netlandish.com/~petersanchez/django-impersonate)), from the admin's user list; every session is logged
 - Notifications: in-app list with a live bell, email and Web Push, per-user settings
 - Installable app (PWA): manifest, icons made from one PNG, and a service worker that keeps the pages seen for when there is no connection
 - [PostgreSQL](https://www.postgresql.org/) database

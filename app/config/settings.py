@@ -89,6 +89,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.humanize',
     'channels',
+    'impersonate',  # Before the apps: users/admin.py restyles its admin
     # My apps
     'home',
     'ws',
@@ -117,6 +118,7 @@ MIDDLEWARE = [
     'django_htmx.middleware.HtmxMiddleware',
     'utils.middleware.HtmxLoginRedirectMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+    'impersonate.middleware.ImpersonateMiddleware',  # A superuser viewing the site as another user
     'users.middleware.UserLanguageMiddleware',  # Or the one chosen in the account
     'siteconfig.middleware.MaintenanceModeMiddleware',
     'users.middleware.OnboardingMiddleware',
@@ -183,6 +185,13 @@ CACHES = {
 
 # SiteConfiguration.get_solo() (siteconfig app) is read from the cache; saving it updates the cache
 SOLO_CACHE = 'default'
+
+# django-impersonate: superusers view the site as another user (not as other superusers)
+# from the admin's user list; /admin/ stays their own session. Every session is logged.
+IMPERSONATE = {
+    'REQUIRE_SUPERUSER': True,
+    'USE_HTTP_REFERER': True,  # Back to the page where it started when it stops
+}
 
 # Password validation
 

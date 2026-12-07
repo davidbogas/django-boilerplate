@@ -9,7 +9,8 @@
 // - Never handled: other methods than GET, accounts, the admin, dev tools (/__…),
 //   WebSockets, live refreshes (?live=1), this file and the manifest. Private files
 //   (utils.storage) are neither pages nor static files: they are never stored.
-// - Stored pages are dropped on the sign in, sign up and sign out pages, and when the
+// - Stored pages are dropped on the sign in, sign up and sign out pages, when a superuser
+//   starts or stops viewing the site as someone else (/impersonate/) and when the
 //   session has expired, so another user on the same device never sees them.
 // - Push notifications (notifications app) are shown here, and a click opens their page.
 //
@@ -26,7 +27,7 @@ const PRECACHE = {{ precache|safe }};
 const STATIC_PREFIXES = ['{{ static_url }}', '{{ media_url }}'];
 // Path prefixes (/accounts/ is in config/urls.py)
 const NEVER_CACHE = ['/accounts/', '{% url "admin:index" %}', '/__', '/ws/', '{% url "home:service_worker" %}', '{% url "home:manifest" %}'];
-const CLEAR_PAGES = ['{% url "account_login" %}', '{% url "account_signup" %}', '{% url "account_logout" %}'];
+const CLEAR_PAGES = ['{% url "account_login" %}', '{% url "account_signup" %}', '{% url "account_logout" %}', '/impersonate/'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(

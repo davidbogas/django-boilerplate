@@ -5,6 +5,13 @@ The app's header. With HTMX, <c-frame> sends its parts again out of band
 when the view gives a `back_url`, the site name otherwise.
 {% endcomment %}
 <header class="border-b border-base-content/10 bg-base-100 pt-[env(safe-area-inset-top)]">
+    {% if request.user.is_impersonate %}
+        {# django-impersonate: a superuser sees the site as this user; a whole page load to stop #}
+        <p class="bg-info px-4 py-1 text-center text-sm text-info-content">
+            {% blocktranslate with name=request.user.display_name %}Viewing the site as {{ name }}.{% endblocktranslate %}
+            <a href="{% url 'impersonate-stop' %}" class="font-semibold underline">{% translate 'Stop' %}</a>
+        </p>
+    {% endif %}
     {% if request.user.is_staff and site_config.maintenance_mode %}
         {# siteconfig.middleware.MaintenanceModeMiddleware lets staff in #}
         <p class="bg-warning px-4 py-1 text-center text-sm text-warning-content">{% translate 'Maintenance mode is on: only staff can use the site.' %}</p>
