@@ -195,6 +195,24 @@
   }
 }
 @layer utilities {
+  .modal {
+    pointer-events: none;
+    position: fixed;
+    inset: calc(0.25rem * 0);
+    z-index: 80;
+    margin: calc(0.25rem * 0);
+    display: grid;
+    width: 100%;
+    height: 100%;
+    justify-items: center;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: calc(0.25rem * 4);
+    opacity: 0%;
+    transition-property: all;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
   .carousel-prev {
     position: absolute;
     inset-block: calc(0.25rem * 0);
@@ -881,6 +899,25 @@
     mask-repeat: no-repeat;
     mask-position: center;
     mask-image: url("data:image/svg+xml,%3Csvg width='24' height='24' stroke='%23000' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cstyle%3E.spinner_V8m1%7Btransform-origin:center;animation:spinner_zKoa 2s linear infinite%7D.spinner_V8m1 circle%7Bstroke-linecap:round;animation:spinner_YpZS 1.5s ease-out infinite%7D%40keyframes spinner_zKoa%7B100%25%7Btransform:rotate(360deg)%7D%7D%40keyframes spinner_YpZS%7B0%25%7Bstroke-dasharray:0 150;stroke-dashoffset:0%7D47.5%25%7Bstroke-dasharray:42 150;stroke-dashoffset:-16%7D95%25%2C100%25%7Bstroke-dasharray:42 150;stroke-dashoffset:-59%7D%7D%3C%2Fstyle%3E%3Cg class='spinner_V8m1'%3E%3Ccircle cx='12' cy='12' r='9.5' fill='none' stroke-width='3'%3E%3C%2Fcircle%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  }
+  .modal-content {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-base-100);
+    --tw-shadow: 0 20px 25px -5px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 8px 10px -6px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+    --tw-shadow-color: var(--color-base-300);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    .modal-content {
+      --tw-shadow-color: color-mix(in oklab, color-mix(in oklab, var(--color-base-300) 20%, transparent) var(--tw-shadow-alpha), transparent);
+    }
+  }
+  .modal-content {
+    max-height: calc(100vh - 2rem);
+    overscroll-behavior: contain;
   }
   .accordion-toggle {
     width: 100%;
@@ -1580,6 +1617,16 @@
     cursor: not-allowed;
     opacity: 50%;
   }
+  .modal-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(0.25rem * 6);
+  }
+  :where(.modal-header) + .modal-body {
+    padding-top: 0;
+  }
   .carousel {
     position: relative;
     width: 100%;
@@ -2018,6 +2065,15 @@
     width: calc(0.25rem * 0);
     padding-inline: calc(0.25rem * 0);
     opacity: 0%;
+  }
+  .modal-dialog {
+    margin-inline: auto;
+    width: 100%;
+  }
+  @media (width >= 40rem) {
+    .modal-dialog {
+      max-width: calc(0.25rem * 128);
+    }
   }
   .mx-auto {
     margin-inline: auto;
@@ -2466,6 +2522,14 @@
   :where(.card-body) + .card-footer {
     padding-top: 0;
   }
+  .label-text {
+    display: block;
+    cursor: pointer;
+    padding: calc(0.25rem * 1);
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+    color: var(--color-base-content);
+  }
   .carousel-body {
     display: flex;
     flex-wrap: nowrap;
@@ -2474,6 +2538,16 @@
     transition-duration: var(--tw-duration, var(--default-transition-duration));
     transition-duration: 700ms;
     --tw-duration: 700ms;
+  }
+  .modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(0.25rem * 3);
+    padding: calc(0.25rem * 6);
+  }
+  :where(.modal-body) + .modal-footer {
+    padding-top: 0;
   }
   .tooltip {
     display: inline-block;
@@ -2586,6 +2660,24 @@
     --tw-outline-style: none;
     outline-style: none;
   }
+  .modal-body {
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: calc(0.25rem * 6);
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
+    --tw-font-weight: var(--font-weight-normal);
+    font-weight: var(--font-weight-normal);
+  }
+  .modal-body::-webkit-scrollbar {
+    width: calc(0.25rem * 2);
+  }
+  :where(.modal-header) + .modal-body {
+    padding-top: 0;
+  }
+  :where(.modal-body) + .modal-footer {
+    padding-top: 0;
+  }
   .\!w-2\.5 {
     width: calc(var(--spacing) * 2.5) !important;
   }
@@ -2633,6 +2725,9 @@
   }
   .flex-nowrap {
     flex-wrap: nowrap;
+  }
+  .modal-middle {
+    place-items: center;
   }
   .items-center {
     align-items: center;
@@ -3199,6 +3294,10 @@
   .fill-gray-200 {
     fill: var(--color-gray-200);
   }
+  .checkbox-sm {
+    padding: calc(0.25rem * 0.5);
+    --size: calc(var(--size-selector, 0.25rem) * 5);
+  }
   .p-0\.5 {
     padding: calc(var(--spacing) * 0.5);
   }
@@ -3245,6 +3344,13 @@
     vertical-align: bottom;
   }
   .card-title {
+    font-size: var(--text-2xl);
+    line-height: var(--tw-leading, var(--text-2xl--line-height));
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-base-content);
+  }
+  .modal-title {
     font-size: var(--text-2xl);
     line-height: var(--tw-leading, var(--text-2xl--line-height));
     --tw-font-weight: var(--font-weight-semibold);
@@ -3353,9 +3459,73 @@
       --btn-bg: color-mix(in oklab, var(--btn-color, var(--color-neutral)) 10%, #0000);
     }
   }
+  .label-text:has(~ .is-valid) {
+    color: var(--color-success);
+  }
+  .label-text:has(~ * .is-valid) {
+    color: var(--color-success);
+  }
+  .validate .label-text:has(~ :valid) {
+    color: var(--color-success);
+  }
+  .validate .label-text:has(~ * :valid) {
+    color: var(--color-success);
+  }
+  :is(.is-valid) ~ .label-text {
+    color: var(--color-success);
+  }
+  :is(.is-valid) ~ .label-text * {
+    color: var(--color-success);
+  }
+  :is(.is-valid) ~ * >.label-text {
+    color: var(--color-success);
+  }
+  .validate :is(:valid) ~ .label-text {
+    color: var(--color-success);
+  }
+  .validate :is(:valid) ~ .label-text * {
+    color: var(--color-success);
+  }
+  .validate :is(:valid) ~ * >.label-text {
+    color: var(--color-success);
+  }
+  .label-text:has(~ .is-invalid) {
+    color: var(--color-error);
+  }
+  .label-text:has(~ * .is-invalid) {
+    color: var(--color-error);
+  }
+  .validate .label-text:has(~ :invalid) {
+    color: var(--color-error);
+  }
+  .validate .label-text:has(~ * :invalid) {
+    color: var(--color-error);
+  }
+  :is(.is-invalid) ~ .label-text {
+    color: var(--color-error);
+  }
+  :is(.is-invalid) ~ .label-text * {
+    color: var(--color-error);
+  }
+  :is(.is-invalid) ~ * >.label-text {
+    color: var(--color-error);
+  }
+  .validate :is(:invalid) ~ .label-text {
+    color: var(--color-error);
+  }
+  .validate :is(:invalid) ~ .label-text * {
+    color: var(--color-error);
+  }
+  .validate :is(:invalid) ~ * >.label-text {
+    color: var(--color-error);
+  }
   .alert-success {
     color: var(--color-success-content);
     --alert-color: var(--color-success);
+  }
+  .checkbox-primary {
+    color: var(--color-primary-content);
+    --input-color: var(--color-primary);
   }
   .text-base-content {
     color: var(--color-base-content);
@@ -3461,9 +3631,17 @@
     --tw-duration: 500ms;
     transition-duration: 500ms;
   }
+  .btn-error {
+    --btn-color: var(--color-error);
+    --btn-fg: var(--color-error-content);
+  }
   .btn-primary {
     --btn-color: var(--color-primary);
     --btn-fg: var(--color-primary-content);
+  }
+  .btn-secondary {
+    --btn-color: var(--color-secondary);
+    --btn-fg: var(--color-secondary-content);
   }
   .validate select:has(~ * > .selected) + .advance-select-toggle {
     --input-color: var(--color-success);
@@ -3498,6 +3676,20 @@
   }
   .rtl\:\!mr-0:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
     margin-right: calc(var(--spacing) * 0) !important;
+  }
+  .overlay-open\:opacity-100.open {
+    opacity: 100%;
+  }
+  .open .overlay-open\:opacity-100 {
+    opacity: 100%;
+  }
+  .overlay-open\:duration-300.open {
+    --tw-duration: 300ms;
+    transition-duration: 300ms;
+  }
+  .open .overlay-open\:duration-300 {
+    --tw-duration: 300ms;
+    transition-duration: 300ms;
   }
   .combo-box-selected\:block.selected {
     display: block;

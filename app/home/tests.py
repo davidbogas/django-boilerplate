@@ -60,6 +60,12 @@ class HomeTests(TestCase):
         self.assertIn('maximum-scale=1, user-scalable=no', html)
         self.assertIn("setProperty('--app-height'", html)
 
+    def test_every_page_has_the_confirmation_dialog(self):
+        # Used by scripts.js for every hx-confirm
+        response = self.client.get('/')
+        self.assertContains(response, 'id="confirm-modal"')
+        self.assertContains(response, 'data-default="Are you sure?"')
+
     def test_htmx_history_is_off(self):
         # scripts.js keeps its own history (pages are swapped back from the server's HTML)
         self.assertContains(self.client.get('/'), '"historyEnabled": false')

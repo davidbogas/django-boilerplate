@@ -36,6 +36,7 @@ context (no request, no user): nothing here may depend on it.
             {% block content %}
             {% endblock content %}
         {% endblock body %}
+        {% include 'confirm_modal.html' %}
         {% include 'toasts.html' %}
         {% include 'scripts.html' %}
         {% block scripts %}

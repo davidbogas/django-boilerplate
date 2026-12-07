@@ -1,0 +1,23 @@
+{% load i18n %}
+{# Global confirmation dialog, opened by confirmDialog() in scripts.js (used for every hx-confirm) #}
+<div id="confirm-modal" class="overlay modal modal-middle overlay-open:opacity-100 overlay-open:duration-300 hidden" role="dialog" tabindex="-1" aria-labelledby="confirm-modal-title">
+    <div class="modal-dialog overlay-open:opacity-100 overlay-open:duration-300">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="confirm-modal-title" data-default="{% translate 'Are you sure?' %}"></h3>
+            </div>
+            <div class="modal-body flex flex-col gap-4">
+                <p class="text-base-content/80" id="confirm-modal-message"></p>
+                {# Shown for elements with data-confirm-remember (see scripts.js) #}
+                <label class="hidden items-center gap-2" id="confirm-modal-remember">
+                    <input type="checkbox" class="checkbox checkbox-primary checkbox-sm">
+                    <span class="label-text text-base">{% translate "Don't show this again" %}</span>
+                </label>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-soft btn-secondary" data-overlay="#confirm-modal">{% translate 'Cancel' %}</button>
+                <button type="button" class="btn btn-primary" id="confirm-modal-accept" data-default="{% translate 'Confirm' %}"></button>
+            </div>
+        </div>
+    </div>
+</div>

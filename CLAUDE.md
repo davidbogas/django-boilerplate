@@ -88,6 +88,10 @@ Notyf toasts styled by FlyonUI: they need both `notyf/notyf.min.css` and FlyonUI
 
 Levels are Django's: success and debug/info, warning, error.
 
+## Confirmation
+
+Every `hx-confirm` opens the global modal (`templates/confirm_modal.html`, in `base.html`) instead of the browser's dialog. Optional attributes on the element: `data-confirm-title`, `data-confirm-label` (accept button), `data-confirm-danger` (red button) and `data-confirm-remember="<name>"`, which offers "Don't show this again" and, when ticked, sends `<name>=1` with the request so the view can stop asking (e.g. save it on the user). From JS: `confirmDialog({message, title, confirmLabel, danger})` resolves to true or false.
+
 ## Error pages
 
 `templates/404.html`, `403.html`, `403_csrf.html` and `500.html` extend `error.html`. `500.html` is rendered without context (no request or user), so nothing in `error.html` or `base.html` may require it, nor query the database. htmx does not swap error responses: a page navigation into `#app-content` that fails is loaded again as a whole page (`htmx:responseError` in `static/js/scripts.js`), to show the error page.

@@ -169,6 +169,91 @@ document.body.addEventListener('htmx:afterSettle', () => {
 });
 
 
+
+// Confirmation dialog -----------------------------------------------------------------
+
+let pendingConfirm = null;
+
+/**
+ * Ask for confirmation with the global modal (templates/confirm_modal.html).
+ * Resolves to true when accepted, false when cancelled or dismissed.
+ */
+function confirmDialog({ message, title, confirmLabel, danger = false, remember = false } = {}) {
+  const modal = document.getElementById('confirm-modal');
+  if (!modal || !window.HSOverlay) return Promise.resolve(window.confirm(message));
+
+  // Optional "Don't show this again": read with confirmDialogRemembered() once accepted
+  const rememberBox = document.getElementById('confirm-modal-remember');
+  rememberBox.classList.toggle('hidden', !remember);
+  rememberBox.classList.toggle('flex', remember);
+  rememberBox.querySelector('input').checked = false;
+
+  const titleEl = document.getElementById('confirm-modal-title');
+  const accept = document.getElementById('confirm-modal-accept');
+
+  titleEl.textContent = title || titleEl.dataset.default;
+  document.getElementById('confirm-modal-message').textContent = message || '';
+  accept.textContent = confirmLabel || accept.dataset.default;
+  accept.classList.toggle('btn-error', danger);
+  accept.classList.toggle('btn-primary', !danger);
+
+  settleConfirm(false);  // A dialog still waiting counts as cancelled
+  return new Promise((resolve) => {
+    pendingConfirm = resolve;
+    HSOverlay.open(modal);
+  });
+}
+
+function settleConfirm(accepted) {
+  const resolve = pendingConfirm;
+  pendingConfirm = null;
+  resolve?.(accepted);
+}
+
+function confirmDialogRemembered() {
+  const box = document.getElementById('confirm-modal-remember');
+  return !box.classList.contains('hidden') && box.querySelector('input').checked;
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#confirm-modal-accept') || !pendingConfirm) return;
+  settleConfirm(true);
+  HSOverlay.close(document.getElementById('confirm-modal'));
+});
+
+// Cancel button, backdrop or Escape
+document.getElementById('confirm-modal')?.addEventListener('close.overlay', () => settleConfirm(false));
+
+// Every hx-confirm uses the modal. Optional attributes on the element:
+// data-confirm-title, data-confirm-label, data-confirm-danger and
+// data-confirm-remember="<name>": offers "Don't show this again" and, when
+// ticked, sends <name>=1 with the request so the server can stop asking.
+document.body.addEventListener('htmx:confirm', (e) => {
+  if (!e.detail.question) return;
+  e.preventDefault();
+
+  const elt = e.detail.elt;
+  const { confirmTitle, confirmLabel, confirmDanger, confirmRemember } = elt.dataset;
+  confirmDialog({
+    message: e.detail.question,
+    title: confirmTitle,
+    confirmLabel,
+    danger: confirmDanger !== undefined,
+    remember: Boolean(confirmRemember),
+  }).then((accepted) => {
+    if (!accepted) return;
+    if (confirmRemember && confirmDialogRemembered()) elt.dataset.confirmRemembered = '';
+    e.detail.issueRequest(true);
+  });
+});
+
+document.body.addEventListener('htmx:configRequest', (e) => {
+  const elt = e.detail.elt;
+  if (!('confirmRemembered' in elt.dataset)) return;
+  e.detail.parameters[elt.dataset.confirmRemember] = '1';
+  delete elt.dataset.confirmRemembered;
+});
+
 // Error pages (templates/404.html, 403.html, 500.html…) ------------------------------
 //
 // htmx does not swap error responses, so a page that fails to load would leave the
