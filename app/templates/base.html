@@ -8,7 +8,9 @@ all of it first (e.g. allauth/layouts/manage.html sets the page title).
 {% endcomment %}
 {% block document %}
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+{% user_theme as html_theme %}
+{# Without data-theme the page follows the device (light or dark) #}
+<html lang="en"{% if html_theme != 'system' %} data-theme="{{ html_theme }}"{% endif %}>
     <head>
         <meta charset="UTF-8">
         {# Like a native app: no zoom (iOS ignores user-scalable=no; touch-action in css/style.css) #}
@@ -16,6 +18,7 @@ all of it first (e.g. allauth/layouts/manage.html sets the page title).
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
         {# History is handled in scripts.js: no snapshots of the page #}
         <meta name="htmx-config" content='{"historyEnabled": false, "historyCacheSize": 0}'>
+        {% theme_meta %}
         <title>{% block title %}{% include 'title.html' %}{% endblock title %}</title>
         <script>
             // The visible height, for the app shell (css/style.css). 100dvh should be enough,

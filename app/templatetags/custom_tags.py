@@ -19,6 +19,19 @@ def site_name():
     return settings.SITE_NAME
 
 
+@register.inclusion_tag('theme.html', takes_context=True)
+def theme_meta(context):
+    """theme-color metas for the user's theme (templates/theme.html). Works without context (500.html)."""
+    return {'theme': user_theme(context), 'colors': settings.THEME_COLORS}
+
+
+@register.simple_tag(takes_context=True)
+def user_theme(context):
+    """The signed-in user's theme (light, dark), or 'system' to follow the device."""
+    user = context.get('user')
+    return user.theme if user is not None and user.is_authenticated else 'system'
+
+
 @register.filter
 def add_class(field, css_class):
     """A form field rendered with extra CSS classes: {{ field|add_class:'input' }}."""

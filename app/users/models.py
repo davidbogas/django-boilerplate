@@ -27,6 +27,11 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
+    class Theme(models.TextChoices):
+        SYSTEM = 'system', _('Same as device')
+        LIGHT = 'light', _('Light')
+        DARK = 'dark', _('Dark')
+
     email = models.EmailField(unique=True)
     # How others see the user (asked right after signing up: users.views.welcome)
     name = models.CharField(_('Name'), max_length=50, blank=True)
@@ -53,6 +58,8 @@ class User(AbstractUser):
         hash_hex = hash_object.hexdigest()
 
         return hash_hex[:8]
+
+    theme = models.CharField(_('Theme'), max_length=10, choices=Theme.choices, default=Theme.SYSTEM)
 
     @property
     def display_name(self):

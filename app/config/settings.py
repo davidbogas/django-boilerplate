@@ -38,6 +38,9 @@ if ON_PRODUCTION:
 # The site's name, shown in page titles, the admin, emails and the PWA manifest
 SITE_NAME = 'App Name'
 
+# Page background (base-100) of each FlyonUI theme, for the browser's bars (theme-color)
+THEME_COLORS = {'light': '#ffffff', 'dark': '#332e3c'}
+
 
 # Application definition
 

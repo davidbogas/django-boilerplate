@@ -1,5 +1,10 @@
 @import "tailwindcss";
-@plugin "flyonui";
+@plugin "flyonui" {
+  /* FlyonUI's light and dark themes. Dark follows the device only while <html> has no
+     data-theme (the user chose "Same as device"); data-theme="light|dark" forces one. */
+  themes: light --default, dark --prefersdark;
+  root: ":root:not([data-theme])";
+}
 @import "../node_modules/flyonui/variants.css";
 /* Toasts: notyf's base styles, then FlyonUI's look for them (both are needed) */
 @import "notyf/notyf.min.css";

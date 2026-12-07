@@ -10,14 +10,17 @@ from utils.htmx import add_toast, render_page
 from utils.urls import safe_url
 
 from .adapter import ONBOARDING_SESSION_KEY
-from .forms import AvatarForm, NameForm
+from .forms import AvatarForm, NameForm, PreferencesForm
 
 
 @login_required
 @htmx_view
 def account(request):
     return render_page(request, 'users/account.html', {
-        'title': _('Account'), 'avatar_form': AvatarForm(), 'name_form': NameForm(instance=request.user),
+        'title': _('Account'),
+        'avatar_form': AvatarForm(),
+        'name_form': NameForm(instance=request.user),
+        'preferences_form': PreferencesForm(instance=request.user),
     })
 
 
@@ -48,6 +51,18 @@ def name(request):
     form.save()
     response = render(request, 'users/account.html#name', {'name_form': NameForm(instance=request.user), 'swap_header': True})
     return add_toast(response, _('Name saved'))
+
+
+@login_required
+@require_POST
+def preferences(request):
+    """Theme (applied at once by scripts.js when it changes, saved here)."""
+    form = PreferencesForm(request.POST, instance=request.user)
+    if form.is_valid():
+        form.save()
+    else:
+        request.user.refresh_from_db(fields=list(form.fields))
+    return render(request, 'users/account.html#preferences', {'preferences_form': form})
 
 
 @login_required

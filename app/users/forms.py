@@ -20,3 +20,12 @@ class NameForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['name'].required = True
+
+
+class PreferencesForm(forms.ModelForm):
+    """Saved as soon as a value changes (account page)."""
+
+    class Meta:
+        model = User
+        fields = ['theme']
+        widgets = {'theme': forms.Select(attrs={'data-theme-select': ''})}

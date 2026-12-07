@@ -103,6 +103,8 @@ class ErrorPagesTests(TestCase):
         html = response.content.decode()
         self.assertIn('Something went wrong', html)
         self.assertIn('App Name', html)
+        # No user: the theme follows the device
+        self.assertIn('<html lang="en">', html)
 
     def test_failed_page_navigations_reload_as_a_whole_page(self):
         # htmx does not swap error responses: scripts.js loads the page instead

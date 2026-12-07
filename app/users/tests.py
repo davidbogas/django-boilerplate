@@ -261,3 +261,34 @@ class NameTests(TestCase):
         response = self.client.post('/account/name/', {'name': ''}, headers=HTMX)
         self.assertContains(response, 'is-invalid')
         self.assertNotIn('HX-Trigger', response)
+
+
+class ThemeTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user('someone@example.com', PASSWORD)
+
+    def test_follows_the_device_by_default(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn('<html lang="en">', html)
+        self.assertIn('data-theme-color="dark" content="#332e3c" media="(prefers-color-scheme: dark)"', html)
+
+    def test_the_users_choice(self):
+        self.user.theme = User.Theme.DARK
+        self.user.save()
+        self.client.force_login(self.user)
+        html = self.client.get('/').content.decode()
+        self.assertIn('<html lang="en" data-theme="dark">', html)
+        self.assertIn('data-theme-color="dark" content="#332e3c" media="all"', html)
+        self.assertIn('data-theme-color="light" content="#ffffff" media="not all"', html)
+
+    def test_save_preference(self):
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get('/account/'), 'data-theme-select')
+        response = self.client.post('/account/preferences/', {'theme': 'light'}, headers=HTMX)
+        self.assertContains(response, 'id="preferences"')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.theme, 'light')
+
+        self.client.post('/account/preferences/', {'theme': 'purple'}, headers=HTMX)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.theme, 'light')

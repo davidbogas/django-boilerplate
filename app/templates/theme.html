@@ -1,0 +1,4 @@
+{# The browser's bars take the page background; applyTheme() in scripts.js updates the media #}
+{% for name, color in colors.items %}
+<meta name="theme-color" data-theme-color="{{ name }}" content="{{ color }}" media="{% if theme == 'system' %}(prefers-color-scheme: {{ name }}){% elif theme == name %}all{% else %}not all{% endif %}">
+{% endfor %}

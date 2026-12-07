@@ -89,6 +89,10 @@ The app is a shell (`templates/app/base.html`): header, a scrolling `#app-conten
 - The shell's height is `--app-height`, measured in `base.html` (`window.innerHeight`; some WebViews get `100dvh` wrong). Zoom is off like in a native app: viewport meta plus `touch-action: pan-x pan-y` on `html` (iOS ignores `user-scalable=no`).
 - `base.html` puts the CSRF token in `hx-headers` on `<body>`, so htmx POSTs need no `{% csrf_token %}` (forms that also work without htmx still need it).
 
+## Theme
+
+FlyonUI's `light` and `dark` themes (plugin options in `theme/static_src/src/styles.css`). `User.theme` is `system`, `light` or `dark`: `base.html` sets `data-theme` on `<html>` only for light/dark; without it the page follows the device, because the dark theme's `prefers-color-scheme` rule is scoped to `:root:not([data-theme])`. Pages without a user (500.html, signed out) follow the device. The `theme-color` metas (`templates/theme.html`, colours in `settings.THEME_COLORS`: each theme's base-100) colour the browser's bars the same way. On the account page the theme applies at once (`applyTheme()` in `scripts.js`, for selects with `data-theme-select`) and is saved by its form. Use theme colours (`bg-base-100`, `text-base-content`…) rather than fixed ones so both themes work.
+
 ## Toasts
 
 Notyf toasts styled by FlyonUI: they need both `notyf/notyf.min.css` and FlyonUI's `flyonui/src/vendor/notyf.css`, imported in `theme/static_src/src/styles.css`. Two ways to show one:

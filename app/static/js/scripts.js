@@ -255,6 +255,30 @@ document.body.addEventListener('htmx:configRequest', (e) => {
   delete elt.dataset.confirmRemembered;
 });
 
+
+// Theme --------------------------------------------------------------------------------
+//
+// 'system' follows the device: no data-theme on <html> (see base.html and the FlyonUI
+// plugin options in theme/static_src/src/styles.css). The browser's bars follow too
+// (the theme-color metas of templates/theme.html).
+
+function applyTheme(theme) {
+  if (theme === 'system') {
+    delete document.documentElement.dataset.theme;
+  } else {
+    document.documentElement.dataset.theme = theme;
+  }
+  document.querySelectorAll('meta[data-theme-color]').forEach((meta) => {
+    const name = meta.dataset.themeColor;
+    meta.media = theme === 'system' ? `(prefers-color-scheme: ${name})` : theme === name ? 'all' : 'not all';
+  });
+}
+
+// The theme select on the account page: applied at once, saved by its form
+document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-theme-select]')) applyTheme(e.target.value);
+});
+
 // Error pages (templates/404.html, 403.html, 500.html…) ------------------------------
 //
 // htmx does not swap error responses, so a page that fails to load would leave the
