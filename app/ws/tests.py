@@ -7,12 +7,13 @@ from channels.routing import URLRouter
 from channels.testing import WebsocketCommunicator
 from django.contrib.auth.models import AnonymousUser
 from django.template import RequestContext, Template
-from django.test import RequestFactory, SimpleTestCase, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase, TransactionTestCase
 
 from django_cotton.compiler_regex import CottonCompiler
 
 from config.routing import websocket_urlpatterns
 from users.models import User
+from ws.middleware import websocket_auth
 from ws.realtime import push_to_users, refresh_live
 
 
@@ -142,3 +143,85 @@ class LiveRegionTests(TestCase):
         script = Path(finders.find('js/scripts.js')).read_text()
         self.assertIn("document.addEventListener('live:refresh'", script)
         self.assertIn('afterSettleCallback: () => refreshLiveRegions()', script)  # Pages restored from history
+
+
+async def connect_with_session(session_key, push=None):
+    """Open /ws/updates/ through the real middleware (session cookie, impersonation)."""
+    seen = {}
+    router = URLRouter(websocket_urlpatterns)
+
+    async def app(scope, receive, send):  # Notes the scope the consumer gets
+        seen['scope'] = scope
+        return await router(scope, receive, send)
+
+    communicator = WebsocketCommunicator(
+        websocket_auth(app), '/ws/updates/', headers=[(b'cookie', f'sessionid={session_key}'.encode())],
+    )
+    connected, _ = await communicator.connect()
+    user = seen['scope']['user']
+    received = None
+    if push:
+        await sync_to_async(push)()
+        received = None if await communicator.receive_nothing(timeout=0.2) else await communicator.receive_json_from()
+    await communicator.disconnect()
+    return connected, user, received
+
+
+class ImpersonatedLiveUpdatesTests(TransactionTestCase):
+    """
+    While a superuser views the site as another user, the live updates are that user's.
+    TransactionTestCase: the middleware uses database_sync_to_async, which closes the
+    connection that a TestCase's transaction lives in.
+    """
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser(email='root@example.com', password='x', name='Root')
+        self.user = User.objects.create_user(email='ana@example.com', password='x', name='Ana')
+
+    def push_to(self, user):
+        return lambda: refresh_live([user.pk], 'account')  # Autocommit: on_commit runs at once
+
+    def session_key(self):
+        return self.client.session.session_key
+
+    def test_the_socket_follows_the_impersonated_user(self):
+        self.client.force_login(self.admin)
+        self.client.get(f'/impersonate/{self.user.pk}/')
+
+        connected, user, received = async_to_sync(connect_with_session)(self.session_key(), self.push_to(self.user))
+        self.assertTrue(connected)
+        self.assertEqual(user, self.user)
+        self.assertTrue(user.is_impersonate)
+        self.assertEqual(user.impersonator, self.admin)
+        self.assertEqual(received, {'type': 'refresh', 'topic': 'account'})
+
+        # What is pushed to the superuser does not reach the page they view as Ana
+        _, _, received = async_to_sync(connect_with_session)(self.session_key(), self.push_to(self.admin))
+        self.assertIsNone(received)
+
+    def test_after_stopping_it_is_the_superuser_again(self):
+        self.client.force_login(self.admin)
+        self.client.get(f'/impersonate/{self.user.pk}/')
+        self.client.get('/impersonate/stop/')
+
+        _, user, received = async_to_sync(connect_with_session)(self.session_key(), self.push_to(self.admin))
+        self.assertEqual(user, self.admin)
+        self.assertEqual(received, {'type': 'refresh', 'topic': 'account'})
+
+    def test_the_same_rules_as_over_http(self):
+        # A user who is not a superuser, with the key in the session anyway
+        self.client.force_login(self.user)
+        session = self.client.session
+        session['_impersonate'] = self.admin.pk
+        session.save()
+        _, user, _ = async_to_sync(connect_with_session)(self.session_key())
+        self.assertEqual(user, self.user)
+
+        # Never as another superuser
+        other = User.objects.create_superuser(email='root2@example.com', password='x', name='Root 2')
+        self.client.force_login(self.admin)
+        session = self.client.session
+        session['_impersonate'] = other.pk
+        session.save()
+        _, user, _ = async_to_sync(connect_with_session)(self.session_key())
+        self.assertEqual(user, self.admin)
