@@ -9,7 +9,7 @@ My personal and very opinionated Django boilerplate for quickly starting project
 - [django-silk](https://github.com/jazzband/django-silk) in development: requests, SQL queries and timings
 - [Django Tailwind](https://github.com/timonweb/django-tailwind) (with [FlyonUI](https://github.com/themeselection/flyonui))
 - [Django Cotton](https://github.com/wrabit/django-cotton)
-- [Django HTMX](https://github.com/adamchainz/django-htmx): pages swap inside an app shell, with native View Transitions
+- [htmx 4](https://four.htmx.org/) with [Django HTMX](https://github.com/adamchainz/django-htmx): pages swap inside an app shell, with native View Transitions; back and forward bring them fresh from the server
 - [django-allauth](https://allauth.org/): email-only accounts, emails sent with Celery
 - Image uploads shrunk and compressed on save (Pillow), private files served by permission-checking views
 - [Celery](https://github.com/celery/celery) with [Redis](https://redis.io/) for background tasks (periodic tasks in `CELERY_BEAT_SCHEDULE`)
