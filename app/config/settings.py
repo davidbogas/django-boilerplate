@@ -98,12 +98,17 @@ DATABASES = {
     }
 }
 
+# Redis: one server, one database per use. The cache must not share a database with
+# Celery or Channels, because cache.clear() empties its whole database (FLUSHDB).
+
+REDIS_URL = config('REDIS_URL', default='redis://redis:6379').rstrip('/')
+
 # Cache
 
 CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-        'LOCATION': 'redis://redis:6379',
+        'LOCATION': f'{REDIS_URL}/1',
     }
 }
 
@@ -192,15 +197,17 @@ INTERNAL_IPS = [
 ]
 
 # Celery
-CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://redis:6379/0')
-CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://redis:6379/0')
+CELERY_BROKER_URL = config('CELERY_BROKER_URL', default=f'{REDIS_URL}/0')
+CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default=f'{REDIS_URL}/0')
+# Keep retrying when the broker is not up yet at start (Celery 6 changes the default)
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 
 # Periodic tasks (run by the celery_beat container with the default scheduler), e.g.:
 # 'cleanup': {'task': 'app.tasks.cleanup', 'schedule': crontab(hour=3, minute=0)}
 CELERY_BEAT_SCHEDULE = {}
 
-# Celery timezone
-CELERY_TIMEZONE = 'UTC'
+# Celery timezone: beat schedules are in local time
+CELERY_TIMEZONE = TIME_ZONE
 
 # Celery task
 CELERY_TASK_ALWAYS_EAGER = False
@@ -208,6 +215,8 @@ CELERY_TASK_EAGER_PROPAGATES = True
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_ACCEPT_CONTENT = ['json']
+# Nothing reads task results: don't store them (a task can opt in with ignore_result=False)
+CELERY_TASK_IGNORE_RESULT = True
 
 # Celery worker
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
@@ -218,11 +227,12 @@ CHANNEL_LAYERS = {
     'default': {
         'BACKEND': 'channels_redis.core.RedisChannelLayer',
         'CONFIG': {
-            "hosts": [('redis', 6379)],
+            # redis-py 8 times out socket reads after 5 s, the same time channels_redis blocks
+            # waiting for messages: idle websockets were dropped with a TimeoutError.
+            'hosts': [{'address': f'{REDIS_URL}/2', 'socket_timeout': 15}],
         },
     },
 }
-
 
 # Tests: isolated in-memory cache and channel layer, Celery tasks run inline
 TESTING = len(sys.argv) > 1 and sys.argv[1] == 'test'

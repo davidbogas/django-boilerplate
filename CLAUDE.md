@@ -46,6 +46,10 @@ Public uploads go to `MEDIA_ROOT` (`public/media/`) and private ones to `PRIVATE
 - Django 6 built-in partials: `{% partialdef name inline %}` and `"template.html#name"` (no extra package).
 - Cotton components live in `app/templates/cotton/` and are used as `<c-name>`.
 
-## Celery
+## Redis, Celery and Channels
 
-Periodic tasks are declared in code in `CELERY_BEAT_SCHEDULE` (settings) and run by the `celery_beat` container with Celery's default scheduler (state file in `/tmp`). There is no database scheduler: django-celery-beat does not support Django 6.1.
+- One Redis server (`REDIS_URL`), one database per use: Celery broker 0, cache 1, Channels 2. The cache has its own database because `cache.clear()` empties it whole.
+- Periodic tasks are declared in code in `CELERY_BEAT_SCHEDULE` (settings, local time) and run by the `celery_beat` container with Celery's default scheduler (state file in `/tmp`). There is no database scheduler: django-celery-beat does not support Django 6.1.
+- Task results are not stored (`CELERY_TASK_IGNORE_RESULT`); a task that needs its result sets `ignore_result=False`.
+- The Redis channel layer uses `socket_timeout=15` on purpose: redis-py 8 defaults to 5 s, the same time channels_redis blocks waiting for messages, which dropped idle WebSockets.
+- Start scripts (`compose/django/`) `exec` the server or worker, so it gets the container's stop signal and shuts down cleanly. They are copied into the image: rebuild after changing them.

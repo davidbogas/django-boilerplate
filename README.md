@@ -36,7 +36,7 @@ Copy the example environment file and customize it:
 cp .env.example .env
 ```
 
-Edit the `.env` file and adjust the variables as needed for your environment.
+Edit the `.env` file and adjust the variables as needed for your environment. Redis runs as a service; `REDIS_URL` (default `redis://redis:6379`) only needs changing to use another server.
 
 ### 3. Development with VSCode/Cursor (Recommended)
 

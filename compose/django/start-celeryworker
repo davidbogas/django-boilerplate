@@ -6,4 +6,6 @@ set -o nounset
 
 cd /app/app
 
-celery -A config worker --loglevel=info --concurrency=4 --uid=1000 --gid=1000 
+# exec: the worker gets the stop signal itself and finishes its tasks before exiting.
+# No mingle/gossip: they only sync state between several workers and add Redis traffic.
+exec celery -A config worker --loglevel=info --concurrency=4 --without-mingle --without-gossip --uid=1000 --gid=1000

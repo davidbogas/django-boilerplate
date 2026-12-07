@@ -10,4 +10,4 @@ cd /app/app
 rm -f /tmp/celerybeat.pid /tmp/celerybeat-schedule
 
 # Periodic tasks are defined in code (CELERY_BEAT_SCHEDULE) with the default scheduler
-celery -A config beat --loglevel=info --schedule=/tmp/celerybeat-schedule --pidfile=/tmp/celerybeat.pid --uid=1000 --gid=1000
+exec celery -A config beat --loglevel=info --schedule=/tmp/celerybeat-schedule --pidfile=/tmp/celerybeat.pid --uid=1000 --gid=1000

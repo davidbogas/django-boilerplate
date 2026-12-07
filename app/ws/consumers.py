@@ -1,5 +1,8 @@
 import json
+
 from channels.generic.websocket import AsyncWebsocketConsumer
+from django.utils.html import escape
+
 
 class TestConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -19,5 +22,5 @@ class TestConsumer(AsyncWebsocketConsumer):
             # If not JSON, treat as plain text
             message = text_data
 
-        # Send HTML response with hx-swap-oob for HTMX WebSocket
-        await self.send(text_data=f'<div id="messages" hx-swap-oob="beforeend"><div class="chat chat-sender"><div class="chat-bubble">{message}</div></div></div>')
+        # Send HTML response with hx-swap-oob for HTMX WebSocket (the text is escaped: it is user input)
+        await self.send(text_data=f'<div id="messages" hx-swap-oob="beforeend"><div class="chat chat-sender"><div class="chat-bubble">{escape(message)}</div></div></div>')
