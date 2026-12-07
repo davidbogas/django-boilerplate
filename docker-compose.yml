@@ -193,6 +193,7 @@ services:
       - static_data:/usr/share/nginx/static:ro
       - media_data:/usr/share/nginx/media:ro
       - ./compose/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./compose/nginx/errors:/usr/share/nginx/errors:ro
     depends_on:
       - web_prod
       - ws_prod

@@ -130,6 +130,20 @@ The images do not contain `.env`: Compose passes it to the containers as environ
 
 nginx listens only on `127.0.0.1:${NGINX_PORT}` (default 8080): put the server's reverse proxy in front of it, terminating TLS and forwarding `X-Forwarded-Proto`, which nginx passes on to Django. nginx re-resolves the app containers' names, so `docker compose up -d --build` does not need an nginx restart.
 
+### Maintenance page
+
+When the app cannot be reached, nginx shows `compose/nginx/errors/maintenance.html` (on 502/503/504) instead of its generic error. The page is self-contained (inline styles and logo, no Django or `/static/`) and reloads by itself once `/healthz/` answers: a Django view that also checks the database. Django's own error pages (404, 500…) are not replaced, because `proxy_intercept_errors` stays off. Change "App Name" in the page for your project.
+
+The stack's nginx already uses it while Gunicorn is down. For when the whole stack is down, add it to the server's reverse proxy too, in this site's `server` block only:
+
+```nginx
+error_page 502 503 504 /app-maintenance.html;
+location = /app-maintenance.html {
+    alias /path/to/project/compose/nginx/errors/maintenance.html;
+    internal;
+}
+```
+
 To try the production stack on your machine first, run `make prod-local` (http://localhost:8080, with the development database).
 
 ## Project Structure

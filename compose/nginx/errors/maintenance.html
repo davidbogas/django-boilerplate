@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!--
+  Shown by nginx when it cannot reach the app (502/503/504): by this project's
+  nginx when Gunicorn is down, and by the server's reverse proxy when the whole
+  stack is (see README). Self-contained on purpose: no Django and no /static/
+  files, so the styles and the logo are inline. Rename "App Name" for your project.
+-->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+    <title>Back soon · App Name</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e293b'/%3E%3Crect x='14' y='14' width='16' height='16' rx='4' fill='%23f8fafc'/%3E%3Crect x='34' y='14' width='16' height='16' rx='4' fill='%23f8fafc'/%3E%3Crect x='14' y='34' width='16' height='16' rx='4' fill='%23f8fafc'/%3E%3Crect x='34' y='34' width='16' height='16' rx='4' fill='%2338bdf8'/%3E%3C/svg%3E">
+    <style>
+        :root {
+            color-scheme: light dark;
+            --page: #f8fafc;
+            --text: #0f172a;
+            --button: #1e293b;
+            --button-text: #f8fafc;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #0f172a;
+                --text: #e2e8f0;
+                --button: #38bdf8;
+                --button-text: #0f172a;
+            }
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            padding: 1rem;
+            text-align: center;
+            background: var(--page);
+            color: var(--text);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.5;
+        }
+        .logo { width: 4.5rem; height: 4.5rem; }
+        .logo .pulse { animation: pulse 1.6s ease-in-out infinite; }
+        @keyframes pulse { 50% { opacity: .35; } }
+        @media (prefers-reduced-motion: reduce) { .logo .pulse { animation: none; } }
+        h1 { margin: 0 0 .5rem; font-size: 1.5rem; font-weight: 700; }
+        p { margin: 0 auto; max-width: 28rem; opacity: .8; }
+        button {
+            border: 0;
+            border-radius: .5rem;
+            padding: .75rem 1.5rem;
+            background: var(--button);
+            color: var(--button-text);
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:focus-visible { outline: 2px solid var(--button); outline-offset: 2px; }
+    </style>
+</head>
+<body>
+    <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#1e293b"/>
+        <rect x="14" y="14" width="16" height="16" rx="4" fill="#f8fafc"/>
+        <rect x="34" y="14" width="16" height="16" rx="4" fill="#f8fafc"/>
+        <rect x="14" y="34" width="16" height="16" rx="4" fill="#f8fafc"/>
+        <rect class="pulse" x="34" y="34" width="16" height="16" rx="4" fill="#38bdf8"/>
+    </svg>
+    <div>
+        <h1>We'll be right back</h1>
+        <p>The site is restarting or down for maintenance. This page reloads by itself as soon as it's back.</p>
+    </div>
+    <button type="button" onclick="location.reload()">Try again</button>
+
+    <script>
+        // Reload once the app answers again. /healthz/ is served by Django (nginx alone
+        // does not count), checks the database and is never cached.
+        function checkBack() {
+            fetch('/healthz/', { cache: 'no-store' })
+                .then((response) => { if (response.ok) location.reload(); })
+                .catch(() => {});
+        }
+        setInterval(checkBack, 15000);
+        window.addEventListener('online', checkBack);
+    </script>
+</body>
+</html>

@@ -1,7 +1,9 @@
 from pathlib import Path
+from unittest import mock
 
 from django.contrib.staticfiles import finders
 from django.core.exceptions import PermissionDenied
+from django.db import OperationalError
 from django.test import Client, RequestFactory, TestCase
 from django.views.defaults import permission_denied, server_error
 
@@ -75,3 +77,17 @@ class ErrorPagesTests(TestCase):
         # htmx does not swap error responses: scripts.js loads the page instead
         script = Path(finders.find('js/scripts.js')).read_text()
         self.assertIn("addEventListener('htmx:responseError'", script)
+
+
+class HealthzTests(TestCase):
+    """Polled by the maintenance page (compose/nginx/errors/maintenance.html)."""
+
+    def test_answers_ok_and_is_never_cached(self):
+        response = self.client.get('/healthz/')
+        self.assertContains(response, 'ok')
+        self.assertIn('no-store', response['Cache-Control'])
+
+    def test_unavailable_without_database(self):
+        with mock.patch('home.views.connection.ensure_connection', side_effect=OperationalError):
+            response = self.client.get('/healthz/')
+        self.assertEqual(response.status_code, 503)
