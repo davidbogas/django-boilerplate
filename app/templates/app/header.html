@@ -5,7 +5,7 @@ The app's header. With HTMX, <c-frame> sends its parts again out of band
 when the view gives a `back_url`, the site name otherwise (on phones: wide
 screens have it in the side menu).
 {% endcomment %}
-<header class="border-b border-base-content/10 bg-base-100 pt-[env(safe-area-inset-top)]">
+<header class="border-b border-base-content/10 bg-base-100">
     {% if request.user.is_impersonate %}
         {# django-impersonate: a superuser sees the site as this user; a whole page load to stop #}
         <p class="bg-info px-4 py-1 text-center text-sm text-info-content">

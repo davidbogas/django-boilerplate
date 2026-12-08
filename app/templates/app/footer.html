@@ -1,6 +1,6 @@
 {% load custom_tags %}
 {# Bottom navigation; items and their order in utils/navigation.py. Sent again by <c-frame> with HTMX. #}
-<footer id="footer" class="border-t border-base-content/10 bg-base-100 pb-[env(safe-area-inset-bottom)]"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
+<footer id="footer" class="border-t border-base-content/10 bg-base-100"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
     <nav class="navbar mx-auto w-full max-w-3xl">
         <div class="flex flex-1 items-center justify-around">
             {% nav_items as items %}

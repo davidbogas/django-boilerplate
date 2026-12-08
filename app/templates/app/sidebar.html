@@ -4,7 +4,7 @@ Side menu on wide screens (lg and up; css/style.css), in place of the bottom
 navigation: the same items (utils/navigation.py). Sent again by <c-frame> with
 HTMX, so the current page is marked.
 {% endcomment %}
-<aside id="sidebar" class="hidden flex-col gap-2 border-e border-base-content/10 bg-base-100 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] ps-[max(0.75rem,env(safe-area-inset-left))] lg:flex"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
+<aside id="sidebar" class="hidden flex-col gap-2 border-e border-base-content/10 bg-base-100 p-3 lg:flex"{% if swap_oob %} hx-swap-oob="true"{% endif %}>
     {% url 'home:home' as home_url %}
     {% if request.path == home_url %}
         <span class="px-3 py-2 text-xl font-bold">{% site_name %}</span>

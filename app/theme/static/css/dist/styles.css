@@ -3920,23 +3920,11 @@
   .py-20 {
     padding-block: calc(var(--spacing) * 20);
   }
-  .ps-\[max\(0\.75rem\,env\(safe-area-inset-left\)\)\] {
-    padding-inline-start: max(0.75rem, env(safe-area-inset-left));
-  }
   .pt-3 {
     padding-top: calc(var(--spacing) * 3);
   }
   .pt-10 {
     padding-top: calc(var(--spacing) * 10);
-  }
-  .pt-\[env\(safe-area-inset-top\)\] {
-    padding-top: env(safe-area-inset-top);
-  }
-  .pt-\[max\(0\.75rem\,env\(safe-area-inset-top\)\)\] {
-    padding-top: max(0.75rem, env(safe-area-inset-top));
-  }
-  .pb-\[env\(safe-area-inset-bottom\)\] {
-    padding-bottom: env(safe-area-inset-bottom);
   }
   .text-center {
     text-align: center;

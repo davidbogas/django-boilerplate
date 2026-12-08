@@ -10,7 +10,7 @@ fill `site_content` (and optionally `site_nav`, links in the top bar, and
 
 {% block body %}
 <div class="flex min-h-dvh flex-col">
-    <header class="sticky top-0 z-10 border-b border-base-content/10 bg-base-100/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <header class="sticky top-0 z-10 border-b border-base-content/10 bg-base-100/90 backdrop-blur">
         <nav class="navbar mx-auto w-full max-w-6xl gap-2 px-4">
             <a href="{% url 'home:home' %}" class="me-auto text-xl font-bold">{% site_name %}</a>
             {% block site_nav %}{% endblock site_nav %}
@@ -29,7 +29,7 @@ fill `site_content` (and optionally `site_nav`, links in the top bar, and
         {% block site_content %}{% endblock site_content %}
     </main>
 
-    <footer class="border-t border-base-content/10 pb-[env(safe-area-inset-bottom)]">
+    <footer class="border-t border-base-content/10">
         <div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 p-4 text-sm text-base-content/60">
             <span>© {% now 'Y' %} {% site_name %}</span>
             {% block site_footer %}{% endblock site_footer %}
