@@ -214,6 +214,67 @@ class NavigationTests(SimpleTestCase):
             self.assertEqual({item['direction'] for item in nav_items('/other/')}, {'right'})
 
 
+NAV_WITH_FLAGS = [
+    {'url_name': 'home:home', 'icon': '', 'label': 'Home'},
+    {'url_name': 'admin:index', 'icon': '', 'label': 'Admin',
+     'wide_only': True, 'bottom': True, 'staff_only': True, 'external': True},
+    {'url_name': 'home:healthz', 'icon': '', 'label': 'Health', 'wide_only': True, 'bottom': True},
+]
+
+
+@mock.patch('utils.navigation.NAV_ITEMS', NAV_WITH_FLAGS)
+class NavigationFlagsTests(SimpleTestCase):
+    def render(self, template, staff=False):
+        request = make_request('/')
+        request.user = mock.Mock(is_staff=staff, is_authenticated=True)
+        return render_to_string(template, request=request)
+
+    def test_staff_only_items_only_for_staff(self):
+        labels = lambda user: [item['label'] for item in nav_items('/', user)]
+        self.assertEqual(labels(None), ['Home', 'Health'])
+        self.assertEqual(labels(mock.Mock(is_staff=False)), ['Home', 'Health'])
+        self.assertEqual(labels(mock.Mock(is_staff=True)), ['Home', 'Admin', 'Health'])
+
+    def test_first_bottom_item_pushes_down(self):
+        self.assertEqual([item.get('push_down', False) for item in nav_items('/')], [False, True])
+        items = nav_items('/', mock.Mock(is_staff=True))
+        self.assertEqual([item.get('push_down', False) for item in items], [False, True, False])
+
+    def test_sidebar_external_items_are_plain_links(self):
+        html = self.render('app/sidebar.html', staff=True)
+        self.assertIn('<a href="/admin/">', html)
+        self.assertNotIn('hx-get="/admin/"', html)
+        self.assertIn('hx-get="/healthz/"', html)
+        self.assertEqual(html.count('mt-auto'), 1)
+
+    def test_footer_hides_wide_only_items(self):
+        html = self.render('app/footer.html', staff=True)
+        self.assertNotIn('/admin/', html)
+        self.assertNotIn('/healthz/', html)
+        self.assertIn('Home', html)
+
+
+class AvatarColorTests(SimpleTestCase):
+    def test_stable_per_user(self):
+        from templatetags.custom_tags import AVATAR_COLORS, avatar_color
+
+        user = lambda pk, name='': mock.Mock(pk=pk, display_name=name)
+        self.assertEqual(avatar_color(user(3)), avatar_color(user(3, 'other')))
+        self.assertNotEqual(avatar_color(user(1)), avatar_color(user(2)))
+        self.assertIn(avatar_color(user(None, 'Ana')), AVATAR_COLORS)
+        self.assertEqual(avatar_color(user(None, 'Ana')), avatar_color(user(None, 'Ana')))
+        names = {avatar_color(user(None, name)) for name in ('Ana', 'Bea', 'Carla', 'Dora', 'Eva')}
+        self.assertGreater(len(names), 1)
+
+    def test_avatar_without_photo_uses_the_colour(self):
+        from templatetags.custom_tags import avatar_color
+
+        user = mock.Mock(pk=5, display_name='Ana', avatar=None)
+        html = render_to_string('cotton/avatar.html', {'user': user})
+        self.assertIn(avatar_color(user), html)
+        self.assertNotIn('bg-neutral', html)
+
+
 class HeaderTests(SimpleTestCase):
     def render(self, path, **context):
         return render_to_string('app/header.html', context, request=make_request(path))

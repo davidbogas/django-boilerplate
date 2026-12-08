@@ -2334,6 +2334,9 @@
   .mt-8 {
     margin-top: calc(var(--spacing) * 8);
   }
+  .mt-auto {
+    margin-top: auto;
+  }
   .mb-0\.5 {
     margin-bottom: calc(var(--spacing) * 0.5);
   }
@@ -2735,6 +2738,19 @@
     mask-size: 100% 100%;
     --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M9.5 14a3 3 0 1 1 0 6a3 3 0 0 1 0-6Zm5-10a3 3 0 1 0 0 6a3 3 0 0 0 0-6Z'/%3E%3Cpath stroke-linecap='round' d='M15 16.959h7m-13-10H2m0 10h2m18-10h-2'/%3E%3C/g%3E%3C/svg%3E");
   }
+  .icon-\[solar--user-circle-linear\] {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    background-color: currentColor;
+    -webkit-mask-image: var(--svg);
+    mask-image: var(--svg);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cg fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='12' cy='9' r='3'/%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath stroke-linecap='round' d='M17.97 20c-.16-2.892-1.045-5-5.97-5s-5.81 2.108-5.97 5'/%3E%3C/g%3E%3C/svg%3E");
+  }
   .icon-\[tabler--trending-down\] {
     display: inline-block;
     width: 1em;
@@ -3000,6 +3016,9 @@
   }
   .h-2 {
     height: calc(var(--spacing) * 2);
+  }
+  .h-full {
+    height: 100%;
   }
   .min-h-dvh {
     min-height: 100dvh;
@@ -3721,6 +3740,14 @@
   .\!bg-base-100 {
     background-color: var(--color-base-100) !important;
   }
+  .bg-accent\/15 {
+    background-color: var(--color-accent);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-accent\/15 {
+      background-color: color-mix(in oklab, var(--color-accent) 15%, transparent);
+    }
+  }
   .bg-base-100 {
     background-color: var(--color-base-100);
   }
@@ -3743,8 +3770,24 @@
       background-color: color-mix(in oklab, var(--color-base-300) 60%, transparent);
     }
   }
+  .bg-error\/15 {
+    background-color: var(--color-error);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-error\/15 {
+      background-color: color-mix(in oklab, var(--color-error) 15%, transparent);
+    }
+  }
   .bg-info {
     background-color: var(--color-info);
+  }
+  .bg-info\/15 {
+    background-color: var(--color-info);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-info\/15 {
+      background-color: color-mix(in oklab, var(--color-info) 15%, transparent);
+    }
   }
   .bg-neutral {
     background-color: var(--color-neutral);
@@ -3768,8 +3811,40 @@
       background-color: color-mix(in oklab, var(--color-primary) 10%, transparent);
     }
   }
+  .bg-primary\/15 {
+    background-color: var(--color-primary);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-primary\/15 {
+      background-color: color-mix(in oklab, var(--color-primary) 15%, transparent);
+    }
+  }
+  .bg-secondary\/15 {
+    background-color: var(--color-secondary);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-secondary\/15 {
+      background-color: color-mix(in oklab, var(--color-secondary) 15%, transparent);
+    }
+  }
+  .bg-success\/15 {
+    background-color: var(--color-success);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-success\/15 {
+      background-color: color-mix(in oklab, var(--color-success) 15%, transparent);
+    }
+  }
   .bg-warning {
     background-color: var(--color-warning);
+  }
+  .bg-warning\/20 {
+    background-color: var(--color-warning);
+  }
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-warning\/20 {
+      background-color: color-mix(in oklab, var(--color-warning) 20%, transparent);
+    }
   }
   .loading-spinner {
     mask-image: url("data:image/svg+xml,%3Csvg width='24' height='24' stroke='%23000' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cstyle%3E.spinner_V8m1%7Btransform-origin:center;animation:spinner_zKoa 2s linear infinite%7D.spinner_V8m1 circle%7Bstroke-linecap:round;animation:spinner_YpZS 1.5s ease-out infinite%7D%40keyframes spinner_zKoa%7B100%25%7Btransform:rotate(360deg)%7D%7D%40keyframes spinner_YpZS%7B0%25%7Bstroke-dasharray:0 150;stroke-dashoffset:0%7D47.5%25%7Bstroke-dasharray:42 150;stroke-dashoffset:-16%7D95%25%2C100%25%7Bstroke-dasharray:42 150;stroke-dashoffset:-59%7D%7D%3C%2Fstyle%3E%3Cg class='spinner_V8m1'%3E%3Ccircle cx='12' cy='12' r='9.5' fill='none' stroke-width='3'%3E%3C%2Fcircle%3E%3C%2Fg%3E%3C%2Fsvg%3E");
@@ -4116,6 +4191,9 @@
     color: var(--color-primary-content);
     --input-color: var(--color-primary);
   }
+  .text-accent {
+    color: var(--color-accent);
+  }
   .text-base-content {
     color: var(--color-base-content);
   }
@@ -4154,17 +4232,23 @@
   .text-error {
     color: var(--color-error);
   }
+  .text-info {
+    color: var(--color-info);
+  }
   .text-info-content {
     color: var(--color-info-content);
-  }
-  .text-neutral-content {
-    color: var(--color-neutral-content);
   }
   .text-primary {
     color: var(--color-primary);
   }
+  .text-secondary {
+    color: var(--color-secondary);
+  }
   .text-success {
     color: var(--color-success);
+  }
+  .text-warning {
+    color: var(--color-warning);
   }
   .text-warning-content {
     color: var(--color-warning-content);

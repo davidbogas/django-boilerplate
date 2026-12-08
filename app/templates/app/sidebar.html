@@ -11,15 +11,19 @@ HTMX, so the current page is marked.
     {% else %}
         <c-link url="{{ home_url }}" direction="right" class="px-3 py-2 text-xl font-bold">{% site_name %}</c-link>
     {% endif %}
-    <nav>
-        <ul class="menu w-full gap-1 p-0">
+    <nav class="flex-1">
+        <ul class="menu h-full w-full gap-1 p-0">
             {% nav_items as items %}
             {% for item in items %}
-                <li>
+                <li{% if item.push_down %} class="mt-auto"{% endif %}>
                     {% if item.active %}
                         <span class="menu-active" aria-current="page">
                             <span class="{{ item.icon }} size-5"></span>{{ item.label }}
                         </span>
+                    {% elif item.external %}
+                        <a href="{{ item.url }}">
+                            <span class="{{ item.icon }} size-5"></span>{{ item.label }}
+                        </a>
                     {% else %}
                         <c-link url="{{ item.url }}" direction="{{ item.direction }}">
                             <span class="{{ item.icon }} size-5"></span>{{ item.label }}

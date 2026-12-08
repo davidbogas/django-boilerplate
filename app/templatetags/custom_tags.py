@@ -1,4 +1,5 @@
 import json
+import zlib
 
 from django import template
 from django.conf import settings
@@ -73,7 +74,26 @@ def nav_items(context):
     from utils.navigation import nav_items as items_for
 
     request = context.get('request')
-    return items_for(request.path if request else '')
+    return items_for(request.path if request else '', getattr(request, 'user', None))
+
+
+# Full class names, so Tailwind generates them.
+AVATAR_COLORS = [
+    'bg-primary/15 text-primary',
+    'bg-success/15 text-success',
+    'bg-info/15 text-info',
+    'bg-warning/20 text-warning',
+    'bg-error/15 text-error',
+    'bg-secondary/15 text-secondary',
+    'bg-accent/15 text-accent',
+]
+
+
+@register.filter
+def avatar_color(user):
+    """Colour classes for the initial of a user without avatar: stable per user (by id, or by name when unsaved)."""
+    key = getattr(user, 'pk', None) or zlib.crc32(str(getattr(user, 'display_name', '')).encode())
+    return AVATAR_COLORS[key % len(AVATAR_COLORS)]
 
 
 @register.simple_tag

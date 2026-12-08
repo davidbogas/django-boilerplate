@@ -96,3 +96,8 @@ html[data-nav-direction="right"]::view-transition-old(app-content) { animation-n
         animation: none !important;
     }
 }
+
+/* Anchor links scroll smoothly (website pages; the app scrolls #app-content, which they do not move) */
+@media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+}

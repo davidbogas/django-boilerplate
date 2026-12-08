@@ -1,7 +1,8 @@
+{% load custom_tags %}
 <c-vars user size="size-10" text="text-base" />
-{# A user's avatar, or the first letter of their name on a plain circle #}
+{# A user's avatar, or the first letter of their name on their own colour (avatar_color) #}
 <span class="avatar{% if not user.avatar %} avatar-placeholder{% endif %}">
-    <span class="{{ size }} rounded-full{% if not user.avatar %} bg-neutral text-neutral-content{% endif %}">
+    <span class="{{ size }} rounded-full{% if not user.avatar %} {{ user|avatar_color }} font-semibold{% endif %}">
         {% if user.avatar %}
             <img src="{{ user.avatar.url }}" alt="">
         {% else %}

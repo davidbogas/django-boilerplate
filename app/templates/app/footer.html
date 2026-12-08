@@ -5,16 +5,18 @@
         <div class="flex flex-1 items-center justify-around">
             {% nav_items as items %}
             {% for item in items %}
-                {% if item.active %}
-                    <span class="flex flex-col items-center gap-0.5 text-primary" aria-current="page">
-                        <span class="{{ item.icon }} size-6"></span>
-                        <span class="text-xs">{{ item.label }}</span>
-                    </span>
-                {% else %}
-                    <c-link url="{{ item.url }}" direction="{{ item.direction }}" class="flex flex-col items-center gap-0.5 text-base-content/70">
-                        <span class="{{ item.icon }} size-6"></span>
-                        <span class="text-xs">{{ item.label }}</span>
-                    </c-link>
+                {% if not item.wide_only %}
+                    {% if item.active %}
+                        <span class="flex flex-col items-center gap-0.5 text-primary" aria-current="page">
+                            <span class="{{ item.icon }} size-6"></span>
+                            <span class="text-xs">{{ item.label }}</span>
+                        </span>
+                    {% else %}
+                        <c-link url="{{ item.url }}" direction="{{ item.direction }}" class="flex flex-col items-center gap-0.5 text-base-content/70">
+                            <span class="{{ item.icon }} size-6"></span>
+                            <span class="text-xs">{{ item.label }}</span>
+                        </c-link>
+                    {% endif %}
                 {% endif %}
             {% endfor %}
         </div>
