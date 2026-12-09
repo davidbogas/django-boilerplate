@@ -51,6 +51,26 @@ body.app-shell {
     animation: none;
 }
 
+/* Toasts often arrive with a page navigation. Left in the root snapshot, they would
+   freeze and the sliding content (its own group, painted above root) would cover them:
+   their own group, above the content, showing the live toasts as they are. */
+.notyf {
+    view-transition-name: toasts;
+}
+
+::view-transition-group(toasts) {
+    z-index: 1;
+    animation: none;
+}
+
+::view-transition-old(toasts) {
+    display: none;
+}
+
+::view-transition-new(toasts) {
+    animation: none;
+}
+
 /* Keep the sliding pages inside the content column */
 ::view-transition-group(app-content) {
     overflow: clip;
