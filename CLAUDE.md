@@ -174,13 +174,13 @@ Every `hx-confirm` opens the global modal (`templates/confirm_modal.html`, in `b
 
 ## Live updates
 
-Pages of a signed-in user keep a WebSocket open (`/ws/updates/`, `ws.consumers.UpdatesConsumer`, group `user_<id>`; `data-live-url` on `<body>` in `templates/app/base.html`). scripts.js reconnects with a growing delay.
+Pages of a signed-in user keep a WebSocket open (`/ws/updates/`, `ws.consumers.UpdatesConsumer`, group `user_<id>`; `data-live-url` on `<body>` in `templates/app/base.html`). scripts.js reconnects with a growing delay and gives up after `LIVE_MAX_ATTEMPTS` (about 4 minutes), so a page left open (a forgotten window, a headless browser) stops knocking on a server that is gone or on another project's at the same address; focus, the tab shown again or coming back online try again.
 
 - `ws.realtime.push_to_users(user_ids, data)` sends JSON to every open page of the users once the transaction commits (best effort: errors are logged, the request goes on). scripts.js dispatches it as a `live:<type>` DOM event.
 - A region that must stay up to date is the page's `live` partial, wrapped in `<c-live>`: `{% partialdef live inline %}<c-live topics="account">…</c-live>{% endpartialdef live %}`. It reloads itself with `?live=1` (`render_page` renders only that partial). One per page; `topics` are space-separated, `*` for any.
 - `refresh_live(user_ids, topic)` refreshes the users' regions that follow the topic. `refresh_on_change(Model, topic, users=lambda obj: [...])`, called after the model like `delete_files_on_change`, does it after every save or delete, from views, the admin or the shell. Many-to-many changes need their own `m2m_changed` receiver. Example: `User` → `account`, the home page's card.
 - Every region refreshes after a reconnection and when the browser comes back online (pages back from the history come fresh from the server). The service worker never stores `?live=1`.
-- The echo demo on the home page (`/ws/test/`, htmx's `hx-ws` extension: `hx-ws:connect`, `hx-ws:send`) is separate. hx-ws swaps what arrives into the connecting element unless it is out of band: the consumer marks its HTML `hx-swap-oob`.
+- The echo demo on the home page (`/ws/test/`, htmx's `hx-ws` extension: `hx-ws:connect`, `hx-ws:send`) is separate. It gives up likewise (`"ws": {"reconnectMaxAttempts": 10}` in the `htmx-config` meta, about 4 minutes; its `hx-trigger` reconnects on focus or coming back online). hx-ws swaps what arrives into the connecting element unless it is out of band: the consumer marks its HTML `hx-swap-oob`.
 
 ## Notifications
 

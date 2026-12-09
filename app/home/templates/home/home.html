@@ -8,11 +8,12 @@
         <c-header>Django Boilerplate</c-header>
         <c-text>{% translate 'You installed the boilerplate successfully!' %}</c-text>
 
-        {# WebSocket demo: an echo consumer at /ws/test/ (ws/consumers.py) #}
+        {# WebSocket demo: an echo consumer at /ws/test/ (ws/consumers.py). hx-ws gives up after   #}
+        {# reconnectMaxAttempts (htmx-config in base.html); focus or coming back online reconnects. #}
         <div class="card mt-8 w-full max-w-md bg-base-100 shadow-xl">
             <div class="card-body">
                 <h2 class="card-title">{% translate 'WebSocket test' %}</h2>
-                <div hx-ws:connect="/ws/test/">
+                <div hx-ws:connect="/ws/test/" hx-trigger="load, focus from:window, online from:window">
                     <div id="messages" class="mb-4 space-y-2">
                         <div id="status" class="alert alert-soft">
                             <span>{% translate 'Connecting to WebSocket…' %}</span>

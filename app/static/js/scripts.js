@@ -163,6 +163,13 @@ function refreshLiveRegions(topic = '*') {
 
 document.addEventListener('live:refresh', (e) => refreshLiveRegions(e.detail.topic));
 
+// A page left open somewhere (a forgotten window, a headless browser) must not knock
+// forever on a server that is gone, or on another project's at the same address: it
+// gives up after LIVE_MAX_ATTEMPTS (about 4 minutes) and tries again when someone comes
+// back to it (focus, the tab shown again) or the connection comes back.
+const LIVE_MAX_ATTEMPTS = 12;
+let liveGaveUp = false;
+
 function connectLiveUpdates(attempt = 0) {
   const path = document.body.dataset.liveUrl;
   if (!path) return;
@@ -179,12 +186,29 @@ function connectLiveUpdates(attempt = 0) {
   });
   socket.addEventListener('close', (e) => {
     if (e.code === 4401) return;  // Not signed in
+    if (attempt >= LIVE_MAX_ATTEMPTS) {
+      liveGaveUp = true;
+      return;
+    }
     setTimeout(() => connectLiveUpdates(attempt + 1), Math.min(30000, 1000 * 2 ** attempt));
   });
 }
 
+function resumeLiveUpdates() {
+  if (!liveGaveUp) return;
+  liveGaveUp = false;
+  connectLiveUpdates(1);  // Not the first attempt: the regions refresh once it opens
+}
+
 document.addEventListener('DOMContentLoaded', () => connectLiveUpdates());
-window.addEventListener('online', () => refreshLiveRegions());
+window.addEventListener('online', () => {
+  refreshLiveRegions();
+  resumeLiveUpdates();
+});
+window.addEventListener('focus', resumeLiveUpdates);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) resumeLiveUpdates();
+});
 
 
 // Notifications (notifications app) --------------------------------------------------------

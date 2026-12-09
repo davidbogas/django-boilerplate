@@ -18,7 +18,7 @@ all of it first (e.g. allauth/layouts/manage.html sets the page title).
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
         <meta http-equiv="X-UA-Compatible" content="ie=edge">
         {# Error responses are never swapped: scripts.js loads a failed page as a whole (error pages) #}
-        <meta name="htmx-config" content='{"noSwap": [204, 304, "4xx", "5xx"]}'>
+        <meta name="htmx-config" content='{"noSwap": [204, 304, "4xx", "5xx"], "ws": {"reconnectMaxAttempts": 10}}'>
         {% theme_meta %}
         {% pwa_meta %}
         <title>{% block title %}{% include 'title.html' %}{% endblock title %}</title>

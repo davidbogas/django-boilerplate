@@ -86,6 +86,11 @@ class HomeTests(TestCase):
         # scripts.js loads a page that fails as a whole page, to show the error page
         self.assertContains(self.client.get('/'), '"noSwap": [204, 304, "4xx", "5xx"]')
 
+    def test_websockets_stop_reconnecting_after_a_while(self):
+        # A forgotten page must not knock forever on a server that is gone (scripts.js caps
+        # the live updates socket itself)
+        self.assertContains(self.client.get('/'), '"ws": {"reconnectMaxAttempts": 10}')
+
     def test_the_shell_is_what_htmx_swaps_on_back_and_forward(self):
         self.assertContains(self.client.get('/'), '<div id="app-shell" class="contents" hx-history-elt>')
 
