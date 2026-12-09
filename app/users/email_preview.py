@@ -13,7 +13,7 @@ from .adapter import AccountAdapter, email_context
 EMAILS = [
     'email_confirmation_signup', 'email_confirmation', 'password_reset_key', 'password_reset_code',
     'login_code', 'unknown_account', 'account_already_exists', 'password_changed', 'password_set',
-    'password_reset', 'email_confirm', 'email_changed', 'email_deleted',
+    'password_reset', 'email_confirm', 'email_changed', 'email_deleted', 'invitation',
 ]
 # Emails with a code to type instead of a link
 CODE_EMAILS = {'password_reset_code', 'login_code'}
@@ -35,6 +35,10 @@ def sample_context(request, name):
         'ip': '203.0.113.7',
         'user_agent': request.headers.get('User-Agent', ''),
         'timestamp': timezone.now(),
+        # The invitation (users.services.send_invitation)
+        'invited_by': request.user,
+        'password_set_url': f'{site_url}/accounts/password/reset/key/sample-key/',
+        'days': 3,
     }
 
 

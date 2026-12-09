@@ -12,8 +12,7 @@ from utils.urls import safe_referer
 
 from . import types
 from .models import Channel, PushSubscription
-from .registry import TYPES, configurable_types
-from .services import channel_enabled, notify, push_enabled, set_channel
+from .services import mark_read, notify, push_enabled, set_channel, user_settings
 
 PAGE_SIZE = 50
 
@@ -23,7 +22,7 @@ PAGE_SIZE = 50
 def notification_list(request):
     """The latest notifications. Opening the list marks them as read (still highlighted this time)."""
     notifications = list(request.user.notifications.select_related('actor')[:PAGE_SIZE])
-    request.user.notifications.mark_read()
+    mark_read(request.user)
     context = {
         'title': _('Notifications'),
         'back_url': safe_referer(request, reverse('home:home')),
@@ -40,8 +39,8 @@ def notification_settings(request):
         'title': _('Notification settings'),
         'back_url': reverse('users:account'),
         'types': [
-            (notification_type, [(channel, label, channel_enabled(request.user, notification_type.key, channel)) for channel, label in Channel.choices])
-            for notification_type in configurable_types()
+            (notification_type, [(channel, label, enabled[channel]) for channel, label in Channel.choices])
+            for notification_type, enabled in user_settings(request.user)
         ],
         'push_enabled': push_enabled(),
     }
@@ -51,10 +50,10 @@ def notification_settings(request):
 @login_required
 @require_POST
 def toggle_channel(request, kind, channel):
-    notification_type = TYPES.get(kind)
-    if notification_type is None or not notification_type.configurable or channel not in Channel.values:
-        raise Http404
-    set_channel(request.user, kind, channel, request.POST.get('enabled') == 'on')
+    try:
+        set_channel(request.user, kind, channel, request.POST.get('enabled') == 'on')
+    except ValueError:
+        raise Http404 from None
     return HttpResponse(status=204)
 
 

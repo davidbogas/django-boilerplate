@@ -1,0 +1,8 @@
+{% extends "account/email/base_message.txt" %}
+{% load i18n %}
+
+{% block content %}{% autoescape off %}{% blocktranslate with name=invited_by.display_name %}{{ name }} has created an account for you on {{ site_name }}, with this email address. Choose your password to sign in:{% endblocktranslate %}
+
+{{ password_set_url }}
+
+{% blocktranslate count days=days %}The link works for {{ days }} day. After that, ask for a new one with "Forgot your password?" on the sign in page.{% plural %}The link works for {{ days }} days. After that, ask for a new one with "Forgot your password?" on the sign in page.{% endblocktranslate %}{% endautoescape %}{% endblock content %}

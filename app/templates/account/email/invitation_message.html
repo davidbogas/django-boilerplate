@@ -1,0 +1,11 @@
+{% extends 'account/email/base.html' %}
+{% load i18n %}
+{% block title %}{% blocktranslate %}Your account on {{ site_name }}{% endblocktranslate %}{% endblock title %}
+{% block preheader %}{% translate 'Choose your password to sign in.' %}{% endblock preheader %}
+{% block heading %}{% blocktranslate %}Welcome to {{ site_name }}{% endblocktranslate %}{% endblock heading %}
+{% block content %}
+    <p>{% blocktranslate with name=invited_by.display_name %}{{ name }} has created an account for you on {{ site_name }}, with this email address. Choose your password to sign in.{% endblocktranslate %}</p>
+    {% translate 'Choose your password' as label %}
+    {% include 'account/email/_button.html' with url=password_set_url label=label %}
+    <p class="muted">{% blocktranslate count days=days %}The link works for {{ days }} day. After that, ask for a new one with “Forgot your password?” on the sign in page.{% plural %}The link works for {{ days }} days. After that, ask for a new one with “Forgot your password?” on the sign in page.{% endblocktranslate %}</p>
+{% endblock content %}

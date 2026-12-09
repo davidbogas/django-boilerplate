@@ -214,18 +214,25 @@ document.addEventListener('visibilitychange', () => {
 // Notifications (notifications app) --------------------------------------------------------
 //
 // A new one comes over the live updates WebSocket: the bell gets the count, a toast shows
-// its title, and the notification list refreshes if it is open.
+// its title, and the notification list refreshes if it is open. When they are read
+// elsewhere (another tab, the API), `unread` brings the new count.
 
-document.addEventListener('live:notification', (e) => {
+function setUnreadCount(unread) {
   const badge = document.getElementById('notification-badge');
   if (badge) {
-    badge.textContent = e.detail.unread || '';
-    badge.classList.toggle('hidden', !e.detail.unread);
+    badge.textContent = unread || '';
+    badge.classList.toggle('hidden', !unread);
   }
   syncAppBadge();
+}
+
+document.addEventListener('live:notification', (e) => {
+  setUnreadCount(e.detail.unread);
   showToast({ level: 'info', message: e.detail.title });
   refreshLiveRegions('notifications');
 });
+
+document.addEventListener('live:unread', (e) => setUnreadCount(e.detail.unread));
 
 // The installed app's icon shows the unread count too (Badging API: Chrome and Edge on
 // desktop, iOS 16.4+ home screen apps, Safari web apps on macOS; Android shows a dot at

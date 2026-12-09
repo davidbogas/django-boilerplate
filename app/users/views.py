@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -10,8 +11,22 @@ from utils.decorators import htmx_view
 from utils.htmx import add_toast, render_page
 from utils.urls import safe_url
 
+from . import services
 from .adapter import ONBOARDING_SESSION_KEY
 from .forms import AvatarForm, NameForm, PreferencesForm
+
+
+def save_with(form, service, *args, **kwargs):
+    """
+    Run a service (users/services.py) with a valid form's data. Its ValidationError
+    goes to the form's fields, as if the form had found it. Returns whether it worked.
+    """
+    try:
+        service(*args, **kwargs)
+    except ValidationError as error:
+        form.add_error(None, error)
+        return False
+    return True
 
 
 @login_required
@@ -30,8 +45,7 @@ def welcome(request):
     """Second step of signing up: name and photo, then on to where the user was going."""
     next_url = safe_url(request, request.POST.get('next') or request.GET.get('next'), default=reverse('home:home'))
     form = NameForm(request.POST or None, instance=request.user)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
+    if request.method == 'POST' and form.is_valid() and save_with(form, services.update_account, request.user, name=form.cleaned_data['name']):
         request.session.pop(ONBOARDING_SESSION_KEY, None)
         return redirect(next_url)
     return render(request, 'users/welcome.html', {
@@ -46,10 +60,9 @@ def welcome(request):
 @require_POST
 def name(request):
     form = NameForm(request.POST, instance=request.user)
-    if not form.is_valid():
+    if not (form.is_valid() and save_with(form, services.update_account, request.user, name=form.cleaned_data['name'])):
         request.user.refresh_from_db(fields=['name'])
         return render(request, 'users/account.html#name', {'name_form': form})
-    form.save()
     response = render(request, 'users/account.html#name', {'name_form': NameForm(instance=request.user), 'swap_header': True})
     return add_toast(response, _('Name saved'))
 
@@ -63,10 +76,9 @@ def preferences(request):
     """
     previous_language = request.user.language
     form = PreferencesForm(request.POST, instance=request.user)
-    if not form.is_valid():
+    if not (form.is_valid() and save_with(form, services.update_account, request.user, **form.cleaned_data)):
         request.user.refresh_from_db(fields=list(form.fields))
         return render(request, 'users/account.html#preferences', {'preferences_form': form})
-    form.save()
     if request.user.language != previous_language:
         response = HttpResponse(status=204)
         response['HX-Refresh'] = 'true'
@@ -79,16 +91,14 @@ def preferences(request):
 def avatar(request):
     """Change or remove the avatar; answers the avatar section (and the header's user menu)."""
     if 'remove' in request.POST:
-        request.user.avatar = None
-        request.user.save(update_fields=['avatar'])
+        services.remove_avatar(request.user)
         message = _('Avatar removed')
     else:
         form = AvatarForm(request.POST, request.FILES, instance=request.user)
-        if not form.is_valid():
+        if not (form.is_valid() and save_with(form, services.set_avatar, request.user, form.cleaned_data['avatar'])):
             # The rejected file is already on the instance (request.user): show the saved avatar
             request.user.refresh_from_db(fields=['avatar'])
             return render(request, 'users/account.html#avatar', {'avatar_form': form})
-        form.save()
         message = _('Avatar updated')
     # The welcome step has no header
     swap_header = (request.htmx.current_url_abs_path or '').split('?')[0] != reverse('users:welcome')

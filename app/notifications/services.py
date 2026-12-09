@@ -14,7 +14,7 @@ from django.utils import translation
 from ws.realtime import push_to_users
 
 from .models import Channel, Notification, NotificationSetting
-from .registry import get_type
+from .registry import TYPES, configurable_types, get_type
 
 logger = logging.getLogger(__name__)
 
@@ -30,12 +30,41 @@ def channel_enabled(user, kind, channel):
     return getattr(get_type(kind), channel) if choice is None else choice
 
 
+def configurable_type(kind):
+    """The type users can switch on and off, or None."""
+    notification_type = TYPES.get(kind)
+    return notification_type if notification_type is not None and notification_type.configurable else None
+
+
 def set_channel(user, kind, channel, enabled):
+    """The user's choice for a type and channel. ValueError for a type they cannot choose, or no such channel."""
+    if configurable_type(kind) is None or channel not in Channel.values:
+        raise ValueError(f'No setting for {kind!r} by {channel!r}')
     NotificationSetting.objects.update_or_create(user=user, kind=kind, channel=channel, defaults={'enabled': enabled})
+
+
+def user_settings(user):
+    """[(type, {channel: enabled}), ...] for the types the user can choose."""
+    return [
+        (notification_type, {channel: channel_enabled(user, notification_type.key, channel) for channel in Channel.values})
+        for notification_type in configurable_types()
+    ]
 
 
 def unread_count(user):
     return user.notifications.unread().count()
+
+
+def mark_read(user, notifications=None):
+    """
+    Mark the user's notifications read (all, or those of the queryset given). Their
+    open pages get the new count for the bell. Returns how many were unread.
+    """
+    queryset = user.notifications.all() if notifications is None else notifications.filter(recipient=user)
+    marked = queryset.mark_read()
+    if marked:
+        push_to_users([user.pk], {'type': 'unread', 'unread': unread_count(user)})
+    return marked
 
 
 def notify(kind, recipients, *, actor=None, channels=None, **context):
