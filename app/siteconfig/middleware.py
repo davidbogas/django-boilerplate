@@ -30,4 +30,7 @@ class MaintenanceModeMiddleware:
         # An error status: htmx does not swap it and scripts.js loads the whole page instead
         response = render(request, 'siteconfig/maintenance.html', {'message': config.maintenance_message}, status=503)
         response['Retry-After'] = '600'
+        # A state, not a failure: Django logs every 5xx as an error, which emails ADMINS
+        # (LOGGING's mail_admins) on every request while it lasts
+        response._has_been_logged = True
         return response

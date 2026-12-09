@@ -50,6 +50,11 @@ class MaintenanceModeTests(TestCase):
         # htmx does not swap it: scripts.js loads the whole page
         self.assertEqual(self.client.get('/account/', headers={'HX-Request': 'true', 'HX-Target': 'div#app-content'}).status_code, 503)
 
+    def test_not_logged_as_an_error(self):
+        """Django logs every 5xx as an error, which emails ADMINS: not for every visit during maintenance."""
+        with self.assertNoLogs('django.request', level='ERROR'):
+            self.assertEqual(self.client.get('/').status_code, 503)
+
     def test_its_message(self):
         configure(maintenance_message='Back at 10:00.\nSorry!')
         self.assertContains(self.client.get('/'), 'Back at 10:00.<br>Sorry!', status_code=503)
