@@ -14,7 +14,8 @@ My personal and very opinionated Django boilerplate for quickly starting project
 - Image uploads shrunk and compressed on save (Pillow), private files served by permission-checking views
 - [Celery](https://github.com/celery/celery) with [Redis](https://redis.io/) for background tasks (periodic tasks in `CELERY_BEAT_SCHEDULE`)
 - [Django Channels](https://channels.readthedocs.io/) for WebSockets: pages refresh the regions that a change affects, live
-- Site configuration in the admin ([django-solo](https://github.com/lazybird/django-solo)): maintenance mode, sign-ups open or closed, emails sent or only logged
+- Site configuration in the admin ([django-solo](https://github.com/lazybird/django-solo)): maintenance mode, sign-ups open or closed, emails sent or only logged, API on or off
+- REST API ([Django Ninja](https://django-ninja.dev/)) at `/api/v1/`, with OpenAPI docs at `/api/v1/docs`: personal tokens made on the account page, each with its own permissions (never more than its user's), and endpoints that share their rules with the web views. Off until the site configuration turns it on
 - Superusers can view the site as another user ([django-impersonate](https://code.netlandish.com/~petersanchez/django-impersonate)), from the admin's user list; every session is logged
 - Notifications: in-app list with a live bell, email and Web Push, per-user settings
 - Installable app (PWA): manifest, icons made from one PNG, and a service worker that keeps the pages seen for when there is no connection
@@ -213,6 +214,7 @@ To try the production stack on your machine first, run `make prod-local` (http:/
 │   ├── users/             # Custom user model, account page, allauth adapter
 │   ├── siteconfig/        # Site configuration (admin): maintenance mode, sign-ups, emails
 │   ├── notifications/     # Notifications: list, settings, email and Web Push
+│   ├── api/               # REST API (Django Ninja): tokens, scopes, errors
 │   ├── utils/             # Shared helpers (htmx responses, navigation…)
 │   ├── ws/                # WebSocket consumers
 │   ├── templates/         # Base layout, app shell, Cotton components, allauth overrides
