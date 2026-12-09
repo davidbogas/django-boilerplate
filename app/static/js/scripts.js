@@ -454,10 +454,15 @@ function confirmDialogRemembered() {
   return !box.classList.contains('hidden') && box.querySelector('input').checked;
 }
 
+// HSOverlay.open() shows the modal at once but adds `open` 50 ms later: a close()
+// before that is undone and the modal stays up. The button is still transparent
+// then, so a click on it is ignored rather than taken as an answer.
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#confirm-modal-accept') || !pendingConfirm) return;
+  const modal = document.getElementById('confirm-modal');
+  if (!modal.classList.contains('open')) return;
   settleConfirm(true);
-  HSOverlay.close(document.getElementById('confirm-modal'));
+  HSOverlay.close(modal);
 });
 
 // Cancel button, backdrop or Escape
