@@ -83,6 +83,14 @@
                     {% translate 'Notifications' %}
                 </c-link>
             </li>
+            {% if site_config.api_enabled %}
+                <li>
+                    <c-link url="{% url 'api_tokens:list' %}">
+                        <span class="icon-[solar--key-linear] size-5"></span>
+                        {% translate 'API tokens' %}
+                    </c-link>
+                </li>
+            {% endif %}
         </ul>
 
         {# A whole page load: nothing of the signed-in session stays on screen #}

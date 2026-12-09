@@ -8,10 +8,11 @@ class MaintenanceModeMiddleware:
     While the site configuration's maintenance mode is on, everyone but staff gets
     the maintenance page (503). Still reachable, by the start of their name: the
     admin and signing in and out (for staff), /healthz/, the PWA's files and dev tools.
+    The API answers its own 503, in JSON, once it knows who calls (api/auth.py).
     """
 
     EXEMPT = ('admin:', 'account_login', 'account_logout', 'home:healthz', 'home:manifest', 'home:service_worker',
-              'home:offline', 'django-browser-reload:', 'silk:')
+              'home:offline', 'django-browser-reload:', 'silk:', 'api:')
 
     def __init__(self, get_response):
         self.get_response = get_response

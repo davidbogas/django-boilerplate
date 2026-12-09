@@ -98,6 +98,7 @@ INSTALLED_APPS = [
     'users',
     'notifications',
     'siteconfig',
+    'api',
     'theme',
     # Third party apps
     'tailwind',
@@ -106,6 +107,7 @@ INSTALLED_APPS = [
     'allauth',
     'allauth.account',
     'solo',
+    'ninja',  # Serves the API docs' Swagger UI from static files, not from a CDN
 ]
 
 MIDDLEWARE = [
@@ -113,6 +115,7 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',  # The browser's language (Accept-Language)
     'django.middleware.common.CommonMiddleware',
+    'api.middleware.ApiMiddleware',  # /api/: off unless the site configuration turns it on; JSON errors
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -140,7 +143,9 @@ if SILK:
     SILKY_AUTHENTICATION = True
     SILKY_AUTHORISATION = True  # Staff only
     # Not the browser reload stream, files, nor silk itself
-    SILKY_INTERCEPT_FUNC = lambda request: not request.path.startswith(('/__reload__/', '/__silk__/', '/static/', '/media/'))
+    # Nor the page that shows a new API token, which would stay in the stored response
+    SILKY_INTERCEPT_FUNC = lambda request: not request.path.startswith(
+        ('/__reload__/', '/__silk__/', '/static/', '/media/', '/account/api-tokens/new/'))
     SILKY_MAX_REQUEST_BODY_SIZE = SILKY_MAX_RESPONSE_BODY_SIZE = 64 * 1024  # Bytes: uploads are not stored
     SILKY_MAX_RECORDED_REQUESTS = 5000  # The oldest are deleted
 
@@ -207,7 +212,8 @@ SOLO_CACHE = 'default'
 IMPERSONATE = {
     'REQUIRE_SUPERUSER': True,
     'USE_HTTP_REFERER': True,  # Back to the page where it started when it stops
-    'URI_EXCLUSIONS': [r'^admin/', r'^__silk__/'],  # These stay the superuser's own session
+    # These stay the superuser's own session (the API acts only as whoever signs in to it)
+    'URI_EXCLUSIONS': [r'^admin/', r'^__silk__/', r'^api/'],
 }
 
 # Password validation
@@ -386,6 +392,13 @@ CHANNEL_LAYERS = {
     },
 }
 
+# API (api app, "API" in CLAUDE.md): Django Ninja at /api/v1/, off until the site
+# configuration turns it on. Requests per user and minute (None: no limit)
+API_RATE_LIMIT = '600/m'
+# Lists: ?limit= (default and maximum) and ?offset=
+NINJA_PAGINATION_PER_PAGE = 50
+NINJA_PAGINATION_MAX_LIMIT = 200
+
 # Logging: everything to the console (docker logs), including errors when DEBUG is off
 LOG_LEVEL = config('LOG_LEVEL', default='INFO')
 
@@ -425,5 +438,6 @@ if TESTING:
     # allauth's rate limits live in the cache, which lasts the whole run: tests that sign
     # up the same address would be limited (a test about them can turn them on)
     ACCOUNT_RATE_LIMITS = False
+    API_RATE_LIMIT = None  # Likewise (a test about it sets one)
     # The cache would keep the site configuration of a test whose database changes were rolled back
     SOLO_CACHE = None

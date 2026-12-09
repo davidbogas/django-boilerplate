@@ -1,0 +1,71 @@
+{% extends 'app/base.html' %}
+{% load i18n humanize %}
+
+{% block content %}
+{% partialdef app_content inline %}
+<c-frame>
+    <section class="flex flex-col gap-6 p-4">
+        <p class="text-sm text-base-content/70">
+            {% translate 'An API token lets a program use your account through the API: a script, an AI agent (MCP) or an app. It can only do what you chose when you made it, and never more than you can.' %}
+        </p>
+        <div class="flex flex-wrap gap-2">
+            {% if impersonating %}
+                <p class="text-sm text-warning">{% translate 'Tokens cannot be made or revoked while viewing the site as someone else.' %}</p>
+            {% else %}
+                <c-link url="{% url 'api_tokens:create' %}" class="btn btn-primary btn-sm">
+                    <span class="icon-[solar--add-circle-linear] size-4"></span>
+                    {% translate 'New token' %}
+                </c-link>
+            {% endif %}
+            {# Outside the app: a page of its own #}
+            <a href="{% url 'api:openapi-view' %}" target="_blank" class="btn btn-soft btn-sm">
+                <span class="icon-[solar--code-linear] size-4"></span>
+                {% translate 'API documentation' %}
+            </a>
+        </div>
+
+        {% partialdef tokens inline %}
+            <div id="tokens">
+                {% if tokens %}
+                    <ul class="flex flex-col divide-y divide-base-content/10 rounded-box bg-base-200">
+                        {% for token in tokens %}
+                            <li class="flex items-start justify-between gap-3 p-3">
+                                <div class="flex min-w-0 flex-col gap-1">
+                                    <p class="font-medium break-words">{{ token.name }}</p>
+                                    <p class="text-sm break-words text-base-content/70"><code>{{ token.key_prefix }}…</code> · {{ token.scopes|join:', ' }}</p>
+                                    <p class="text-xs text-base-content/60">
+                                        {% if token.last_used_at %}
+                                            {% blocktranslate with when=token.last_used_at|naturaltime %}Used {{ when }}{% endblocktranslate %}
+                                        {% else %}
+                                            {% translate 'Never used' %}
+                                        {% endif %}
+                                        ·
+                                        {% if token.is_expired %}
+                                            <span class="text-error">{% translate 'Expired' %}</span>
+                                        {% elif token.expires_at %}
+                                            {% blocktranslate with date=token.expires_at|date:'DATE_FORMAT' %}Expires on {{ date }}{% endblocktranslate %}
+                                        {% else %}
+                                            <span class="text-warning">{% translate 'Never expires' %}</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                {% if not impersonating %}
+                                    <button type="button" class="btn btn-text btn-error btn-sm shrink-0"
+                                        hx-post="{% url 'api_tokens:revoke' token.pk %}" hx-target="#tokens" hx-swap="outerHTML"
+                                        hx-confirm="{% blocktranslate with name=token.name %}Revoke “{{ name }}”? Whatever uses it stops working at once.{% endblocktranslate %}"
+                                        data-confirm-label="{% translate 'Revoke' %}" data-confirm-danger>
+                                        {% translate 'Revoke' %}
+                                    </button>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="py-6 text-center text-base-content/60">{% translate 'You have no API tokens.' %}</p>
+                {% endif %}
+            </div>
+        {% endpartialdef tokens %}
+    </section>
+</c-frame>
+{% endpartialdef app_content %}
+{% endblock content %}

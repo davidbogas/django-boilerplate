@@ -15,12 +15,14 @@ class OnboardingMiddleware:
 
     Views that stay reachable meanwhile, by the start of their name
     ('namespace:url_name'): accounts (allauth's account_*), the admin, the welcome
-    step itself and its avatar upload, and the PWA's files (a redirect would break
-    the service worker). Views without a name (static files) too.
+    step itself and its avatar upload, the PWA's files (a redirect would break
+    the service worker) and the API (a program, not a person). Views without a name
+    (static files) too.
     """
 
     EXEMPT = ('account_', 'admin:', 'users:welcome', 'users:avatar', 'home:healthz',
-              'home:manifest', 'home:service_worker', 'home:offline', 'email_preview', 'django-browser-reload:', 'silk:')
+              'home:manifest', 'home:service_worker', 'home:offline', 'email_preview', 'django-browser-reload:', 'silk:',
+              'api:')
 
     def __init__(self, get_response):
         self.get_response = get_response

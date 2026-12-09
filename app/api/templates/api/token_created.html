@@ -1,0 +1,30 @@
+{% extends 'app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+{% partialdef app_content inline %}
+<c-frame>
+    <section class="flex flex-col gap-5 p-4">
+        <div role="alert" class="alert alert-soft alert-warning flex items-start gap-2">
+            <span class="icon-[solar--danger-triangle-linear] size-5 shrink-0"></span>
+            <p>{% translate 'Copy the key now and keep it somewhere safe: it will not be shown again.' %}</p>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label class="label-text" for="api-token-key">{% blocktranslate with name=token.name %}Key of “{{ name }}”{% endblocktranslate %}</label>
+            <div class="flex gap-2">
+                <input id="api-token-key" class="input font-mono" value="{{ key }}" readonly>
+                <button type="button" class="btn btn-primary" data-copy="#api-token-key" data-copied="{% translate 'Copied' %}">
+                    <span class="icon-[solar--copy-linear] size-5"></span>
+                    {% translate 'Copy' %}
+                </button>
+            </div>
+        </div>
+        <p class="text-sm text-base-content/70">
+            {% translate 'Send it with every request in the Authorization header:' %}
+            <code class="break-all">Authorization: Bearer {{ token.key_prefix }}…</code>
+        </p>
+        <c-link url="{% url 'api_tokens:list' %}" direction="right" class="btn btn-soft">{% translate 'Done' %}</c-link>
+    </section>
+</c-frame>
+{% endpartialdef app_content %}
+{% endblock content %}

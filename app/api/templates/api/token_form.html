@@ -1,0 +1,64 @@
+{% extends 'app/base.html' %}
+{% load i18n custom_tags %}
+
+{% block content %}
+{% partialdef app_content inline %}
+<c-frame>
+    {# The answer (the new key, or the form with its errors) replaces the page content #}
+    <form method="post" action="{% url 'api_tokens:create' %}" hx-post="{% url 'api_tokens:create' %}"
+        hx-target="#app-content" hx-swap="innerHTML show:top" class="group flex flex-col gap-5 p-4">
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}
+            <p class="text-sm text-error">{{ error }}</p>
+        {% endfor %}
+
+        <c-input :field="form.name" />
+
+        <div class="flex flex-col gap-1">
+            <label class="label-text" for="{{ form.expiration.id_for_label }}">{{ form.expiration.label }}</label>
+            {{ form.expiration|add_class:'select' }}
+            {# Shown while "Never" is chosen #}
+            <p class="hidden items-start gap-2 text-sm text-warning group-has-[option[value='0']:checked]:flex">
+                <span class="icon-[solar--danger-triangle-linear] mt-0.5 size-4 shrink-0"></span>
+                {% translate 'A token that never expires works until you revoke it, even if it leaks. Choose an expiry unless something must run unattended for a long time.' %}
+            </p>
+        </div>
+
+        <fieldset class="flex flex-col gap-2">
+            <legend class="label-text mb-2">{{ form.access.label }}</legend>
+            {% for radio in form.access %}
+                <label class="flex items-center gap-2">
+                    <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" class="radio radio-primary radio-sm"{% if radio.data.selected %} checked{% endif %}>
+                    {{ radio.choice_label }}
+                </label>
+            {% endfor %}
+        </fieldset>
+
+        {# Shown while "Choose" is picked #}
+        <div class="hidden flex-col gap-3 group-has-[input[value=custom]:checked]:flex">
+            {% for resource, actions in form.scope_groups %}
+                <div class="flex flex-col gap-2 rounded-box bg-base-200 p-3">
+                    <div>
+                        <p class="font-medium">{{ resource.label }}</p>
+                        {% if resource.description %}<p class="text-sm text-base-content/60">{{ resource.description }}</p>{% endif %}
+                    </div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-2">
+                        {% for scope, label, checked in actions %}
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="{{ form.scopes.html_name }}" value="{{ scope }}" class="checkbox checkbox-primary checkbox-sm"{% if checked %} checked{% endif %}>
+                                {{ label }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+            {% for error in form.scopes.errors %}
+                <p class="text-sm text-error">{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <button type="submit" class="btn btn-primary">{% translate 'Create token' %}</button>
+    </form>
+</c-frame>
+{% endpartialdef app_content %}
+{% endblock content %}

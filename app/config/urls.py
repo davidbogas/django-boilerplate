@@ -3,9 +3,13 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from api.api import api
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('allauth.urls')),
+    path('api/v1/', api.urls),
+    path('account/api-tokens/', include('api.urls')),
     path('', include('users.urls')),
     path('notifications/', include('notifications.urls')),
     path('impersonate/', include('impersonate.urls')),

@@ -23,6 +23,11 @@ class SiteConfiguration(SingletonModel):
         _('Send emails'), default=True,
         help_text=_('Off: emails are only written to the logs (the console), not sent.'),
     )
+    api_enabled = models.BooleanField(
+        _('Enable API'), default=False,
+        help_text=_('Users can create API tokens, and the API at /api/v1/ answers. Off: it answers 503 to everyone '
+                    'and tokens are kept for when it is turned on again.'),
+    )
 
     class Meta:
         verbose_name = _('Site configuration')

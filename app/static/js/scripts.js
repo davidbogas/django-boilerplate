@@ -392,6 +392,23 @@ document.addEventListener('htmx:after:settle', () => {
 
 
 
+// Copy buttons ------------------------------------------------------------------------
+//
+// <button data-copy="#input-id" data-copied="Copied">: copies the input's value. The
+// text is selected first, so it can still be copied by hand where the clipboard is not
+// available (plain HTTP, other than localhost).
+
+document.addEventListener('click', (e) => {
+  const button = e.target.closest('[data-copy]');
+  if (!button) return;
+  const input = document.querySelector(button.dataset.copy);
+  if (!input) return;
+  input.select();
+  navigator.clipboard?.writeText(input.value)
+    .then(() => showToast({ level: 'success', message: button.dataset.copied }))
+    .catch(() => {});
+});
+
 // Confirmation dialog -----------------------------------------------------------------
 
 let pendingConfirm = null;

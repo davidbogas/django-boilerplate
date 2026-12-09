@@ -8,7 +8,7 @@
 //   answered like the page itself.
 // - Only whole 200 HTML responses are stored, without their toasts, and never those
 //   sent with Cache-Control: no-store (@never_cache).
-// - Never handled: other methods than GET, accounts, the admin, dev tools (/__…),
+// - Never handled: other methods than GET, accounts, the admin, the API, dev tools (/__…),
 //   WebSockets, live refreshes (?live=1), this file and the manifest. Private files
 //   (utils.storage) are neither pages nor static files: they are never stored.
 // - Stored pages are dropped on the sign in, sign up and sign out pages, when a superuser
@@ -28,7 +28,7 @@ const PRECACHE = {{ precache|safe }};
 
 const STATIC_PREFIXES = ['{{ static_url }}', '{{ media_url }}'];
 // Path prefixes (/accounts/ is in config/urls.py)
-const NEVER_CACHE = ['/accounts/', '{% url "admin:index" %}', '/__', '/ws/', '{% url "home:service_worker" %}', '{% url "home:manifest" %}'];
+const NEVER_CACHE = ['/accounts/', '{% url "admin:index" %}', '/__', '/ws/', '/api/', '{% url "home:service_worker" %}', '{% url "home:manifest" %}'];
 const CLEAR_PAGES = ['{% url "account_login" %}', '{% url "account_signup" %}', '{% url "account_logout" %}', '/impersonate/'];
 
 self.addEventListener('install', (event) => {
