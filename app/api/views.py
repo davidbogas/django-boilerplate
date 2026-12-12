@@ -40,7 +40,7 @@ def token_list(request):
     return render_page(request, 'api/tokens.html', {
         'title': _('API tokens'),
         'back_url': reverse('users:account'),
-        'tokens': request.user.api_tokens.all(),
+        'tokens': services.user_tokens(request.user),
         'impersonating': impersonating(request),
     })
 
@@ -83,5 +83,5 @@ def token_revoke(request, pk):
         raise PermissionDenied
     if not services.revoke_token(request.user, pk):
         raise Http404
-    response = render(request, 'api/tokens.html#tokens', {'tokens': request.user.api_tokens.all()})
+    response = render(request, 'api/tokens.html#tokens', {'tokens': services.user_tokens(request.user)})
     return add_toast(response, _('Token revoked'))

@@ -14,3 +14,13 @@ def htmx_view(view_func):
         patch_vary_headers(response, ['HX-Request', 'HX-Target'])
         return response
     return wrapper
+
+
+def machine_view(view_func):
+    """
+    For views that answer programs, not people (JSON metadata, endpoints of the API or
+    the MCP server…): they never get the maintenance page nor the onboarding step
+    (siteconfig and users middlewares).
+    """
+    view_func.machine_view = True
+    return view_func

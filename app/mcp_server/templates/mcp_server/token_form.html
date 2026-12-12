@@ -1,0 +1,38 @@
+{% extends 'app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+{% partialdef app_content inline %}
+<c-frame>
+    {# The answer (the new key, or the form with its errors) replaces the page content #}
+    <form method="post" action="{% url 'mcp_tokens:create' %}" hx-post="{% url 'mcp_tokens:create' %}"
+        hx-target="#app-content" hx-swap="innerHTML show:top" class="group flex flex-col gap-5 p-4">
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}
+            <p class="text-sm text-error">{{ error }}</p>
+        {% endfor %}
+
+        <c-input :field="form.name" />
+
+        <c-token-expiration :field="form.expiration" />
+
+        <fieldset class="flex flex-col gap-2">
+            <legend class="label-text mb-2">{{ form.access.label }}</legend>
+            {% for radio in form.access %}
+                <label class="flex items-center gap-2">
+                    <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" class="radio radio-primary radio-sm"{% if radio.data.selected %} checked{% endif %}>
+                    {{ radio.choice_label }}
+                </label>
+            {% endfor %}
+            {# Shown while "Read and change" is picked #}
+            <p class="hidden items-start gap-2 text-sm text-warning group-has-[input[value=write]:checked]:flex">
+                <span class="icon-[solar--danger-triangle-linear] mt-0.5 size-4 shrink-0"></span>
+                {% translate 'The assistant will be able to change your data with the tools that allow it, without asking you each time unless the assistant does.' %}
+            </p>
+        </fieldset>
+
+        <button type="submit" class="btn btn-primary">{% translate 'Create token' %}</button>
+    </form>
+</c-frame>
+{% endpartialdef app_content %}
+{% endblock content %}

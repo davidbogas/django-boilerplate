@@ -1,0 +1,114 @@
+{% extends 'app/base.html' %}
+{% load i18n humanize %}
+
+{% block content %}
+{% partialdef app_content inline %}
+<c-frame>
+    <section class="flex flex-col gap-6 p-4">
+        <div class="flex flex-col gap-2 text-sm text-base-content/70">
+            <p>{% translate 'AI assistants (Claude, ChatGPT, a local model…) can use your account through MCP: they see and, if you allow it, change your data. They can never do more than you can.' %}</p>
+            <p>
+                {% translate 'Server address:' %} <code class="break-all">{{ mcp_url }}</code>.
+                {% translate 'Assistants that offer “Connect” ask you to sign in and allow them; for the others, make a token.' %}
+            </p>
+        </div>
+
+        <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="font-semibold">{% translate 'Tokens' %}</h2>
+                {% if impersonating %}
+                    <p class="text-sm text-warning">{% translate 'Tokens cannot be made or revoked while viewing the site as someone else.' %}</p>
+                {% else %}
+                    <c-link url="{% url 'mcp_tokens:create' %}" class="btn btn-primary btn-sm">
+                        <span class="icon-[solar--add-circle-linear] size-4"></span>
+                        {% translate 'New token' %}
+                    </c-link>
+                {% endif %}
+            </div>
+
+            {% partialdef tokens inline %}
+                <div id="tokens">
+                    {% if tokens %}
+                        <ul class="flex flex-col divide-y divide-base-content/10 rounded-box bg-base-200">
+                            {% for token in tokens %}
+                                <li class="flex items-start justify-between gap-3 p-3">
+                                    <div class="flex min-w-0 flex-col gap-1">
+                                        <p class="font-medium break-words">{{ token.name }}</p>
+                                        <p class="text-sm break-words text-base-content/70">
+                                            <code>{{ token.key_prefix }}…</code> ·
+                                            {% if WRITE in token.scopes %}{% translate 'Read and change' %}{% else %}{% translate 'Read only' %}{% endif %}
+                                        </p>
+                                        <p class="text-xs text-base-content/60">
+                                            {% if token.last_used_at %}
+                                                {% blocktranslate with when=token.last_used_at|naturaltime %}Used {{ when }}{% endblocktranslate %}
+                                            {% else %}
+                                                {% translate 'Never used' %}
+                                            {% endif %}
+                                            ·
+                                            {% if token.is_expired %}
+                                                <span class="text-error">{% translate 'Expired' %}</span>
+                                            {% elif token.expires_at %}
+                                                {% blocktranslate with date=token.expires_at|date:'DATE_FORMAT' %}Expires on {{ date }}{% endblocktranslate %}
+                                            {% else %}
+                                                <span class="text-warning">{% translate 'Never expires' %}</span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    {% if not impersonating %}
+                                        <button type="button" class="btn btn-text btn-error btn-sm shrink-0"
+                                            hx-post="{% url 'mcp_tokens:revoke' token.pk %}" hx-target="#tokens" hx-swap="outerHTML"
+                                            hx-confirm="{% blocktranslate with name=token.name %}Revoke “{{ name }}”? Whatever uses it stops working at once.{% endblocktranslate %}"
+                                            data-confirm-label="{% translate 'Revoke' %}" data-confirm-danger>
+                                            {% translate 'Revoke' %}
+                                        </button>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="py-6 text-center text-base-content/60">{% translate 'You have no MCP tokens.' %}</p>
+                    {% endif %}
+                </div>
+            {% endpartialdef tokens %}
+        </div>
+
+        <div class="flex flex-col gap-3">
+            <h2 class="font-semibold">{% translate 'Connected apps' %}</h2>
+            {% partialdef apps inline %}
+                <div id="apps">
+                    {% if apps %}
+                        <ul class="flex flex-col divide-y divide-base-content/10 rounded-box bg-base-200">
+                            {% for app in apps %}
+                                <li class="flex items-start justify-between gap-3 p-3">
+                                    <div class="flex min-w-0 flex-col gap-1">
+                                        <p class="font-medium break-words">{{ app.client.name }}</p>
+                                        <p class="text-sm text-base-content/70">
+                                            {% if WRITE in app.scopes %}{% translate 'Read and change' %}{% else %}{% translate 'Read only' %}{% endif %}
+                                            {% if not app.verified %}· <span class="text-warning">{% translate 'Not verified' %}</span>{% endif %}
+                                        </p>
+                                        <p class="text-xs text-base-content/60">
+                                            {% blocktranslate with when=app.connected_at|naturaltime %}Last allowed {{ when }}{% endblocktranslate %}
+                                        </p>
+                                    </div>
+                                    {% if not impersonating %}
+                                        <button type="button" class="btn btn-text btn-error btn-sm shrink-0"
+                                            hx-post="{% url 'mcp_tokens:disconnect' %}" hx-vals='{"client_id": "{{ app.client.pk|escapejs }}"}'
+                                            hx-target="#apps" hx-swap="outerHTML"
+                                            hx-confirm="{% blocktranslate with name=app.client.name %}Disconnect “{{ name }}”? It stops working at once and must be allowed again.{% endblocktranslate %}"
+                                            data-confirm-label="{% translate 'Disconnect' %}" data-confirm-danger>
+                                            {% translate 'Disconnect' %}
+                                        </button>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="py-6 text-center text-base-content/60">{% translate 'No app is connected.' %}</p>
+                    {% endif %}
+                </div>
+            {% endpartialdef apps %}
+        </div>
+    </section>
+</c-frame>
+{% endpartialdef app_content %}
+{% endblock content %}

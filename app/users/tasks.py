@@ -1,5 +1,11 @@
+from datetime import timedelta
+
+from allauth.idp.oidc.models import Client, Token
 from celery import shared_task
 from django.core.mail import EmailMultiAlternatives
+from django.core.management import call_command
+from django.db.models import Q
+from django.utils import timezone
 
 
 @shared_task(
@@ -24,3 +30,19 @@ def send_email(message):
     for content, mimetype in message['alternatives']:
         email.attach_alternative(content, mimetype)
     email.send()
+
+
+# Programs that registered themselves (DCR) or were identified by their URL (CIMD) and
+# hold no tokens this long after registering are forgotten (they register again)
+UNUSED_CLIENT_DAYS = 30
+
+
+@shared_task
+def clean_oauth():
+    """Daily (CELERY_BEAT_SCHEDULE): expired OAuth tokens, and self-registered programs that hold none."""
+    call_command('oidc_cleartokens')
+    cutoff = timezone.now() - timedelta(days=UNUSED_CLIENT_DAYS)
+    unused = Client.objects.filter(Q(data__dcr=True) | Q(data__cimd=True), created_at__lt=cutoff).exclude(
+        pk__in=Token.objects.values('client_id'),
+    )
+    unused.delete()

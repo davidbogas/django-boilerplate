@@ -86,5 +86,10 @@ def grantable(user):
     return result
 
 
+def all_scopes():
+    """[(scope, label), ...]: every scope of every registered resource."""
+    return [(resource.scope(action), f'{resource.label}: {ACTIONS[action]}') for resource in RESOURCES.values() for action in resource.actions]
+
+
 def grantable_scopes(user):
     return {resource.scope(action) for resource, actions in grantable(user) for action in actions}

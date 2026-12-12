@@ -91,6 +91,14 @@
                     </c-link>
                 </li>
             {% endif %}
+            {% if site_config.mcp_enabled %}
+                <li>
+                    <c-link url="{% url 'mcp_tokens:list' %}">
+                        <span class="icon-[solar--magic-stick-3-linear] size-5"></span>
+                        {% translate 'AI assistants (MCP)' %}
+                    </c-link>
+                </li>
+            {% endif %}
         </ul>
 
         {# A whole page load: nothing of the signed-in session stays on screen #}

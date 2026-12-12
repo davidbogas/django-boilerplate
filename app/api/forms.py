@@ -2,7 +2,7 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 
 from .scopes import ACTIONS, READ_ACTIONS, grantable
-from .services import DEFAULT_EXPIRATION, EXPIRATIONS
+from utils.tokens import DEFAULT_EXPIRATION, EXPIRATIONS
 
 
 class ApiTokenForm(forms.Form):

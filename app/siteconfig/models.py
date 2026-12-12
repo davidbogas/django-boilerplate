@@ -28,6 +28,11 @@ class SiteConfiguration(SingletonModel):
         help_text=_('Users can create API tokens, and the API at /api/v1/ answers. Off: it answers 503 to everyone '
                     'and tokens are kept for when it is turned on again.'),
     )
+    mcp_enabled = models.BooleanField(
+        _('Enable MCP'), default=False,
+        help_text=_('AI assistants can connect to /mcp, and users can create MCP tokens. Off: it answers 503 to everyone, '
+                    'no assistant can connect, and tokens are kept for when it is turned on again.'),
+    )
 
     class Meta:
         verbose_name = _('Site configuration')

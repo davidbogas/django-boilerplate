@@ -3,8 +3,7 @@ import json
 from django.test import TestCase
 
 from siteconfig.models import SiteConfiguration
-
-from .models import ApiToken
+from utils.tokens import create_personal_token, get_surface
 
 
 class ApiTestCase(TestCase):
@@ -19,12 +18,16 @@ class ApiTestCase(TestCase):
         super().setUp()
         SiteConfiguration.objects.update_or_create(pk=1, defaults={'api_enabled': True})
 
-    def token(self, user, *scopes, **fields):
-        """The key of a new token with these scopes (whatever the user may grant: tests check the user's side too)."""
-        key = ApiToken.generate_key()
-        token = ApiToken(user=user, name='Test', scopes=list(scopes), **fields)
-        token.set_key(key)
-        token.save()
+    def token(self, user, *scopes, expires_at=None, last_used_at=None):
+        """
+        The key of a new token with these scopes (whatever the user may grant: tests
+        check the user's side too), never expiring unless `expires_at` says when.
+        """
+        token, key = create_personal_token(user, get_surface('api'), name='Test', scopes=scopes, expires_in_days=0)
+        token.token.expires_at = expires_at
+        if last_used_at:
+            token.token.data['last_used_at'] = last_used_at.isoformat()
+        token.token.save()
         return key
 
     def call(self, method, path, key=None, data=None, **extra):

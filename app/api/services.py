@@ -1,21 +1,19 @@
-from datetime import timedelta
-
+"""The API's personal tokens: made and revoked by each user (utils.tokens keeps them)."""
 from django.core.exceptions import ValidationError
-from django.utils import timezone
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import gettext as _
 
-from .models import ApiToken
+from utils.tokens import DEFAULT_EXPIRATION, create_personal_token, get_surface, personal_tokens, revoke_personal_token
+
 from .scopes import grantable_scopes
 
-# Days a new token lasts (0: it never expires)
-EXPIRATIONS = [
-    (7, gettext_lazy('7 days')),
-    (30, gettext_lazy('30 days')),
-    (90, gettext_lazy('90 days')),
-    (365, gettext_lazy('1 year')),
-    (0, gettext_lazy('Never')),
-]
-DEFAULT_EXPIRATION = 30
+
+def surface():
+    return get_surface('api')
+
+
+def user_tokens(user):
+    """The user's API tokens, newest first (expired ones too)."""
+    return personal_tokens(user, surface())
 
 
 def create_token(user, *, name, scopes, expires_in_days=DEFAULT_EXPIRATION):
@@ -28,25 +26,17 @@ def create_token(user, *, name, scopes, expires_in_days=DEFAULT_EXPIRATION):
     errors = {}
     if not name:
         errors['name'] = [_('This field is required.')]
+    elif len(name) > 100:
+        errors['name'] = [_('Ensure this value has at most 100 characters.')]
     if not scopes:
         errors['scopes'] = [_('Choose at least one permission.')]
     elif not set(scopes) <= grantable_scopes(user):
         errors['scopes'] = [_('A token cannot have permissions you do not have.')]
     if errors:
         raise ValidationError(errors)
-
-    key = ApiToken.generate_key()
-    token = ApiToken(
-        user=user, name=name, scopes=scopes,
-        expires_at=timezone.now() + timedelta(days=expires_in_days) if expires_in_days else None,
-    )
-    token.set_key(key)
-    token.full_clean()
-    token.save()
-    return token, key
+    return create_personal_token(user, surface(), name=name, scopes=scopes, expires_in_days=expires_in_days)
 
 
 def revoke_token(user, token_id):
     """Delete one of the user's tokens: it stops working at once. False if there was none."""
-    deleted, _rows = user.api_tokens.filter(pk=token_id).delete()
-    return bool(deleted)
+    return revoke_personal_token(user, surface(), token_id)

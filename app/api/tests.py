@@ -1,10 +1,15 @@
+import hashlib
 import re
 from datetime import timedelta
+
+from allauth.idp.oidc.models import Token
 
 from django.contrib.auth.models import Permission
 from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
-from django.test import Client, RequestFactory, TestCase, override_settings
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import Client, RequestFactory, TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
 from siteconfig.models import SiteConfiguration
@@ -13,11 +18,21 @@ from users.models import User
 from . import services
 from .api import api
 from .auth import ScopedAuth, TokenAuth
-from .models import KEY_PREFIX, ApiToken, hash_key
+from utils.tokens import KEY_PREFIX, PersonalToken
 from .scopes import RESOURCES, grantable_scopes, parse
 from .testing import ApiTestCase
 
 PASSWORD = 'a-Long-password-42'
+
+
+def stored():
+    """The API's personal tokens as stored (utils.tokens)."""
+    return [PersonalToken(token) for token in Token.objects.filter(client_id='personal-api')]
+
+
+def find(key):
+    """The stored token with this key (whether the API is on or not)."""
+    return Token.objects.valid().by_value(key).first()
 
 
 def grant(user, *codenames):
@@ -73,13 +88,13 @@ class TokenAuthTests(ApiTestCase):
         response = self.call('get', '/me', key)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['email'], 'ana@example.com')
-        self.assertIsNotNone(ApiToken.objects.get().last_used_at)
+        self.assertIsNotNone(stored()[0].last_used_at)
 
     def test_last_used_is_written_at_most_once_a_minute(self):
         key = self.token(self.user, 'me:view', last_used_at=timezone.now() - timedelta(seconds=10))
-        before = ApiToken.objects.get().last_used_at
+        before = stored()[0].last_used_at
         self.call('get', '/me', key)
-        self.assertEqual(ApiToken.objects.get().last_used_at, before)
+        self.assertEqual(stored()[0].last_used_at, before)
 
     def test_expired(self):
         key = self.token(self.user, 'me:view', expires_at=timezone.now() - timedelta(minutes=1))
@@ -257,11 +272,11 @@ class TokenServiceTests(TestCase):
         token, key = services.create_token(self.user, name=' Laptop ', scopes=['me:view', 'me:view'], expires_in_days=30)
         self.assertTrue(key.startswith(KEY_PREFIX))
         self.assertEqual((token.name, token.scopes), ('Laptop', ['me:view']))
-        self.assertEqual(token.key_hash, hash_key(key))
-        self.assertNotIn(key, str(ApiToken.objects.values().get()))  # Only its hash is stored
+        self.assertEqual(token.token.hash, hashlib.sha256(key.encode()).hexdigest())
+        self.assertNotIn(key, str(Token.objects.values().get()))  # Only its hash is stored
         self.assertTrue(key.startswith(token.key_prefix))
         self.assertAlmostEqual(token.expires_at, timezone.now() + timedelta(days=30), delta=timedelta(minutes=1))
-        self.assertEqual(ApiToken.objects.from_key(key), token)
+        self.assertEqual(find(key).pk, token.pk)
 
     def test_never_expires(self):
         token, _key = services.create_token(self.user, name='Script', scopes=['me:view'], expires_in_days=0)
@@ -272,7 +287,7 @@ class TokenServiceTests(TestCase):
             services.create_token(self.user, name='X', scopes=['users:view'])
         with self.assertRaisesMessage(Exception, 'This field is required.'):
             services.create_token(self.user, name='', scopes=['me:view'])
-        self.assertFalse(ApiToken.objects.exists())
+        self.assertFalse(stored())
 
     def test_grantable(self):
         self.assertEqual(grantable_scopes(self.user), {'me:view', 'me:change', 'notifications:view', 'notifications:change'})
@@ -287,7 +302,7 @@ class TokenServiceTests(TestCase):
         other = User.objects.create_user('bea@example.com', PASSWORD)
         self.assertFalse(services.revoke_token(other, token.pk))
         self.assertTrue(services.revoke_token(self.user, token.pk))
-        self.assertIsNone(ApiToken.objects.from_key(key))
+        self.assertIsNone(find(key))
 
 
 class TokenPagesTests(ApiTestCase):
@@ -320,7 +335,7 @@ class TokenPagesTests(ApiTestCase):
 
     def test_read_only(self):
         response = self.create(access='read')
-        token = ApiToken.objects.get()
+        [token] = stored()
         self.assertEqual(token.scopes, ['me:view', 'notifications:view'])
         [key] = re.findall(rf'value="({KEY_PREFIX}[^"]+)"', response.content.decode())
         self.assertIn('no-store', response['Cache-Control'])  # Never stored, not even by the service worker
@@ -328,45 +343,71 @@ class TokenPagesTests(ApiTestCase):
 
     def test_everything_i_can_do(self):
         self.create(access='all')
-        self.assertEqual(set(ApiToken.objects.get().scopes), grantable_scopes(self.user))
+        self.assertEqual(set(stored()[0].scopes), grantable_scopes(self.user))
 
     def test_chosen(self):
         self.create(access='custom', scopes=['notifications:change'])
-        self.assertEqual(ApiToken.objects.get().scopes, ['notifications:change'])
+        self.assertEqual(stored()[0].scopes, ['notifications:change'])
 
     def test_chosen_needs_one(self):
         response = self.create(access='custom')
         self.assertContains(response, 'Choose at least one permission.')
-        self.assertFalse(ApiToken.objects.exists())
+        self.assertFalse(stored())
 
     def test_nothing_the_user_cannot_grant(self):
         response = self.create(access='custom', scopes=['users:delete'])
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(ApiToken.objects.exists())
+        self.assertFalse(stored())
 
     def test_never_expires(self):
         self.create(access='read', expiration=0)
-        self.assertIsNone(ApiToken.objects.get().expires_at)
+        self.assertIsNone(stored()[0].expires_at)
 
     def test_revoke(self):
         token, _key = services.create_token(self.user, name='Laptop', scopes=['me:view'])
         response = self.client.post(f'/account/api-tokens/{token.pk}/revoke/')
         self.assertContains(response, 'You have no API tokens.')
         self.assertIn('Token revoked', response['HX-Trigger'])
-        self.assertFalse(ApiToken.objects.exists())
+        self.assertFalse(stored())
 
     def test_not_someone_elses(self):
         other = User.objects.create_user('bea@example.com', PASSWORD)
         token, _key = services.create_token(other, name='Hers', scopes=['me:view'])
         self.assertEqual(self.client.post(f'/account/api-tokens/{token.pk}/revoke/').status_code, 404)
-        self.assertTrue(ApiToken.objects.exists())
+        self.assertTrue(stored())
 
     def test_not_while_impersonating(self):
         admin = User.objects.create_superuser('admin@example.com', PASSWORD)
         self.client.force_login(admin)
         self.client.get(f'/impersonate/{self.user.pk}/')
         self.assertEqual(self.create(access='read').status_code, 403)
-        self.assertFalse(ApiToken.objects.exists())
+        self.assertFalse(stored())
+
+
+class TokenMigrationTests(TransactionTestCase):
+    """Keys made before tokens moved to the OAuth provider (api 0002) keep working."""
+
+    def test_old_keys_still_work(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate([('api', '0001_initial')])
+        state = executor.loader.project_state([('api', '0001_initial')])
+        ApiToken = state.apps.get_model('api', 'ApiToken')
+        user = User.objects.create_user('ana@example.com', PASSWORD, name='Ana')
+        key = 'tok_old-key-made-before'
+        ApiToken.objects.create(
+            user_id=user.pk, name='Old', key_prefix=key[:12], key_hash=hashlib.sha256(key.encode()).hexdigest(),
+            scopes=['me:view'],
+        )
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+        [token] = stored()
+        self.assertEqual((token.name, token.scopes, token.user), ('Old', ['me:view'], user))
+        SiteConfiguration.objects.update_or_create(pk=1, defaults={'api_enabled': True})
+        response = self.client.get('/api/v1/me', headers={'Authorization': f'Bearer {key}'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['email'], 'ana@example.com')
 
 
 class ServiceWorkerTests(TestCase):

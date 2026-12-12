@@ -1,5 +1,7 @@
 from django.shortcuts import render
 
+from users.oidc import MACHINE_VIEWS
+
 from .models import SiteConfiguration
 
 
@@ -12,7 +14,7 @@ class MaintenanceModeMiddleware:
     """
 
     EXEMPT = ('admin:', 'account_login', 'account_logout', 'home:healthz', 'home:manifest', 'home:service_worker',
-              'home:offline', 'django-browser-reload:', 'silk:', 'api:')
+              'home:offline', 'django-browser-reload:', 'silk:', 'api:') + MACHINE_VIEWS
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -22,7 +24,7 @@ class MaintenanceModeMiddleware:
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         match = request.resolver_match
-        if not match.url_name or match.view_name.startswith(self.EXEMPT) or request.user.is_staff:
+        if not match.url_name or match.view_name.startswith(self.EXEMPT) or getattr(view_func, 'machine_view', False) or request.user.is_staff:
             return None
         config = SiteConfiguration.get_solo()
         if not config.maintenance_mode:

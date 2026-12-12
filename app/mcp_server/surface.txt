@@ -1,0 +1,8 @@
+# Everything the MCP server offers: kind, name (a resource's URI), access, permission.
+# A test compares it with what the apps register (mcp_server/registry.py), so every
+# change shows in the diff. Update it only once the developer has agreed to the change.
+prompt summarize_notifications read
+resource users://me read
+resource users://{user_id} read users.view_user
+tool list_notifications read
+tool mark_notifications_read write

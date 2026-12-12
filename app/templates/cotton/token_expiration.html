@@ -1,0 +1,15 @@
+<c-vars field />
+{% load i18n custom_tags %}
+{% comment %}
+How long a new personal token lasts, warning while "Never" is chosen (the API's and
+the MCP server's token forms; the form needs the `group` class):
+    <c-token-expiration :field="form.expiration" />
+{% endcomment %}
+<div class="flex flex-col gap-1">
+    <label class="label-text" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field|add_class:'select' }}
+    <p class="hidden items-start gap-2 text-sm text-warning group-has-[option[value='0']:checked]:flex">
+        <span class="icon-[solar--danger-triangle-linear] mt-0.5 size-4 shrink-0"></span>
+        {% translate 'A token that never expires works until you revoke it, even if it leaks. Choose an expiry unless something must run unattended for a long time.' %}
+    </p>
+</div>

@@ -6,6 +6,7 @@ from django.utils import translation
 from django_htmx.http import HttpResponseClientRedirect
 
 from .adapter import ONBOARDING_SESSION_KEY
+from .oidc import MACHINE_VIEWS
 
 
 class OnboardingMiddleware:
@@ -22,7 +23,7 @@ class OnboardingMiddleware:
 
     EXEMPT = ('account_', 'admin:', 'users:welcome', 'users:avatar', 'home:healthz',
               'home:manifest', 'home:service_worker', 'home:offline', 'email_preview', 'django-browser-reload:', 'silk:',
-              'api:')
+              'api:') + MACHINE_VIEWS
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -32,7 +33,7 @@ class OnboardingMiddleware:
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         match = request.resolver_match
-        if not match.url_name or match.view_name.startswith(self.EXEMPT):
+        if not match.url_name or match.view_name.startswith(self.EXEMPT) or getattr(view_func, 'machine_view', False):
             return None
         if not request.user.is_authenticated or not request.session.get(ONBOARDING_SESSION_KEY):
             return None

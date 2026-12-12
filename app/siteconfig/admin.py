@@ -10,5 +10,5 @@ class SiteConfigurationAdmin(SingletonModelAdmin, ModelAdmin):
     fieldsets = (
         (None, {'fields': ('maintenance_mode', 'maintenance_message')}),
         (None, {'fields': ('signups_open', 'send_emails')}),
-        (None, {'fields': ('api_enabled',)}),
+        (None, {'fields': ('api_enabled', 'mcp_enabled')}),
     )

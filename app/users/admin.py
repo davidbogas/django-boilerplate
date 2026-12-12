@@ -1,3 +1,5 @@
+from allauth.idp.oidc.admin import ClientAdmin as BaseOAuthClientAdmin
+from allauth.idp.oidc.models import Client as OAuthClient, Token as OAuthToken
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
@@ -69,3 +71,35 @@ admin.site.unregister(ImpersonationLog)
 @admin.register(ImpersonationLog)
 class ImpersonationLogAdmin(BaseImpersonationLogAdmin, ModelAdmin):
     pass
+
+
+# The OAuth provider's programs and tokens ("Tokens and OAuth" in CLAUDE.md), restyled:
+# every surface's tokens, personal ones included, are Token rows
+admin.site.unregister(OAuthClient)
+admin.site.unregister(OAuthToken)
+
+
+@admin.register(OAuthClient)
+class OAuthClientAdmin(BaseOAuthClientAdmin, ModelAdmin):
+    pass
+
+
+@admin.register(OAuthToken)
+class OAuthTokenAdmin(ModelAdmin):
+    """Made by users (personal tokens) or programs (OAuth); here they can be seen and revoked (deleted)."""
+
+    list_display = ('token_name', 'client', 'type', 'user', 'created_at', 'expires_at')
+    list_filter = ('type', 'client')
+    search_fields = ('user__email', 'client__name')
+    readonly_fields = ('client', 'type', 'user', 'scopes', 'created_at', 'expires_at', 'data')
+    exclude = ('hash',)
+
+    @admin.display(description=_('Name'))
+    def token_name(self, obj):
+        return (obj.data or {}).get('name', '')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

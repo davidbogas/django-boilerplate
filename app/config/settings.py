@@ -3,6 +3,7 @@ from importlib.util import find_spec
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from celery.schedules import crontab
 from decouple import Csv, config
 from django.templatetags.static import static
 
@@ -99,6 +100,7 @@ INSTALLED_APPS = [
     'notifications',
     'siteconfig',
     'api',
+    'mcp_server',
     'theme',
     # Third party apps
     'tailwind',
@@ -106,6 +108,7 @@ INSTALLED_APPS = [
     'django_htmx',
     'allauth',
     'allauth.account',
+    'allauth.idp.oidc',  # OAuth 2.1 provider: "Tokens and OAuth" in CLAUDE.md
     'solo',
     'ninja',  # Serves the API docs' Swagger UI from static files, not from a CDN
 ]
@@ -261,6 +264,31 @@ ACCOUNT_CHANGE_EMAIL = True  # One email per account: 'change' instead of 'add'
 # Scheme of the links in emails (TLS may end before nginx, so the request cannot tell)
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = urlsplit(SITE_URL).scheme or 'http'
 
+# OAuth 2.1 provider (allauth.idp.oidc, users/oidc.py; "Tokens and OAuth" in CLAUDE.md):
+# programs connect to the surfaces that offer it (the MCP server) with "Sign in and
+# allow". Every surface's tokens, personal or not, are its Token rows (utils/tokens.py).
+IDP_OIDC_ADAPTER = 'users.oidc.OIDCAdapter'
+# RSA key that signs ID tokens and is published in the JWKS (no surface asks for ID tokens
+# today). Make one with: openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048
+# (in .env on one line, with \n for the line breaks). Unset: a new key per process.
+IDP_OIDC_PRIVATE_KEY = config('IDP_OIDC_PRIVATE_KEY', default='').replace('\\n', '\n')
+if not IDP_OIDC_PRIVATE_KEY:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    IDP_OIDC_PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048).private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
+    ).decode()
+IDP_OIDC_ACCESS_TOKEN_EXPIRES_IN = 60 * 60  # Seconds; programs renew them with their refresh token
+IDP_OIDC_REFRESH_TOKEN_EXPIRES_IN = 90 * 24 * 60 * 60  # A program unused this long must be allowed again
+# Any program may register itself (RFC 7591): local AI clients have no public URL to identify them
+IDP_OIDC_DCR_ENABLED = True
+IDP_OIDC_DCR_REQUIRES_INITIAL_ACCESS_TOKEN = False
+# Or identify itself with a URL (Client ID Metadata Document), only on these hosts: the
+# site fetches that URL, so any host would let anyone make it request internal addresses
+IDP_OIDC_CIMD_ENABLED = True
+IDP_OIDC_CIMD_ALLOWED_HOSTS = config('IDP_OIDC_CIMD_ALLOWED_HOSTS', cast=Csv(), default='claude.ai,claude.com')
+
 # Email (printed to the console unless an SMTP backend is configured)
 
 # The env's EMAIL_BACKEND sends them, unless "Send emails" is off in the site configuration
@@ -362,7 +390,10 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 
 # Periodic tasks (run by the celery_beat container with the default scheduler), e.g.:
 # 'cleanup': {'task': 'app.tasks.cleanup', 'schedule': crontab(hour=3, minute=0)}
-CELERY_BEAT_SCHEDULE = {}
+CELERY_BEAT_SCHEDULE = {
+    # Expired OAuth tokens, and programs that registered themselves but hold no tokens
+    'clean-oauth': {'task': 'users.tasks.clean_oauth', 'schedule': crontab(hour=4, minute=15)},
+}
 
 # Celery timezone: beat schedules are in local time
 CELERY_TIMEZONE = TIME_ZONE
@@ -398,6 +429,10 @@ API_RATE_LIMIT = '600/m'
 # Lists: ?limit= (default and maximum) and ?offset=
 NINJA_PAGINATION_PER_PAGE = 50
 NINJA_PAGINATION_MAX_LIMIT = 200
+
+# MCP server (mcp_server app, "MCP" in CLAUDE.md): at /mcp, off until the site
+# configuration turns it on. Calls per user and minute (None: no limit)
+MCP_RATE_LIMIT = '600/m'
 
 # Logging: everything to the console (docker logs), including errors when DEBUG is off
 LOG_LEVEL = config('LOG_LEVEL', default='INFO')
@@ -438,6 +473,7 @@ if TESTING:
     # allauth's rate limits live in the cache, which lasts the whole run: tests that sign
     # up the same address would be limited (a test about them can turn them on)
     ACCOUNT_RATE_LIMITS = False
-    API_RATE_LIMIT = None  # Likewise (a test about it sets one)
+    IDP_OIDC_RATE_LIMITS = False
+    API_RATE_LIMIT = MCP_RATE_LIMIT = None  # Likewise (a test about them sets one)
     # The cache would keep the site configuration of a test whose database changes were rolled back
     SOLO_CACHE = None

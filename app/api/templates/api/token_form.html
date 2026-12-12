@@ -14,15 +14,7 @@
 
         <c-input :field="form.name" />
 
-        <div class="flex flex-col gap-1">
-            <label class="label-text" for="{{ form.expiration.id_for_label }}">{{ form.expiration.label }}</label>
-            {{ form.expiration|add_class:'select' }}
-            {# Shown while "Never" is chosen #}
-            <p class="hidden items-start gap-2 text-sm text-warning group-has-[option[value='0']:checked]:flex">
-                <span class="icon-[solar--danger-triangle-linear] mt-0.5 size-4 shrink-0"></span>
-                {% translate 'A token that never expires works until you revoke it, even if it leaks. Choose an expiry unless something must run unattended for a long time.' %}
-            </p>
-        </div>
+        <c-token-expiration :field="form.expiration" />
 
         <fieldset class="flex flex-col gap-2">
             <legend class="label-text mb-2">{{ form.access.label }}</legend>

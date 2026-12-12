@@ -1,0 +1,47 @@
+{% extends 'idp/oidc/base.html' %}
+{% load i18n custom_tags %}
+{# A program asks to use the account (OAuth; users/oidc.py): what it may do, allow or cancel #}
+
+{% block head_title %}{% blocktranslate with name=client.name %}Connect {{ name }}{% endblocktranslate %}{% endblock head_title %}
+
+{% block content %}
+    <h1 class="mb-2 text-2xl font-bold break-words text-base-content">{% blocktranslate with name=client.name %}Connect {{ name }}{% endblocktranslate %}</h1>
+    <p class="mb-2 text-base-content/80">{% blocktranslate with name=client.name user=request.user.display_name %}{{ name }} wants to use your account ({{ user }}).{% endblocktranslate %}</p>
+
+    {% if client.data.dcr %}
+        <div class="alert alert-soft alert-warning items-start" role="alert">
+            <span class="icon-[solar--danger-triangle-linear] mt-0.5 size-5 shrink-0"></span>
+            <span>{% translate 'This program registered itself: nobody has checked who made it. Allow it only if you are connecting it yourself, right now.' %}</span>
+        </div>
+    {% elif client.data.cimd %}
+        <p class="mb-2 text-sm break-all text-base-content/60">{% blocktranslate with url=client.id %}Identified by {{ url }}{% endblocktranslate %}</p>
+    {% endif %}
+
+    <form method="post" action="{% url 'idp:oidc:authorization' %}" class="mt-2 flex flex-col gap-4">
+        {% csrf_token %}
+        {{ form.request }}
+        <fieldset class="flex flex-col gap-2">
+            <legend class="label-text mb-2">{% translate 'It will be able to' %}</legend>
+            {% for checkbox in form.scopes %}
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" name="{{ checkbox.data.name }}" value="{{ checkbox.data.value }}" class="checkbox checkbox-primary"{% if checkbox.data.selected %} checked{% endif %}>
+                    <span class="label-text text-base">{{ checkbox.choice_label }}</span>
+                </label>
+            {% endfor %}
+            {% for error in form.scopes.errors %}
+                <span class="helper-text text-error">{{ error }}</span>
+            {% endfor %}
+        </fieldset>
+        {% if form.email %}
+            <div>
+                <label class="label-text" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                {{ form.email|add_class:'select' }}
+            </div>
+        {% endif %}
+        <p class="text-sm text-base-content/60">{% translate 'It can never do more than you can. You can disconnect it anytime from your account.' %}</p>
+        <div class="mt-2 flex flex-col gap-2">
+            <button type="submit" name="action" value="grant" class="btn btn-primary">{% translate 'Allow' %}</button>
+            <button type="submit" name="action" value="cancel" class="btn btn-outline btn-primary">{% translate 'Cancel' %}</button>
+        </div>
+    </form>
+{% endblock content %}

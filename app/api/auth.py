@@ -20,9 +20,9 @@ from ninja.security import HttpBearer
 from ninja.security import SessionAuth as NinjaSessionAuth
 
 from siteconfig.models import SiteConfiguration
+from utils.tokens import PersonalToken, find_token, get_surface, touch
 
 from .errors import ApiError
-from .models import ApiToken
 
 
 class ScopedAuth:
@@ -57,12 +57,13 @@ class ScopedAuth:
 
 class TokenAuth(ScopedAuth, HttpBearer):
     def authenticate(self, request, key):
-        token = ApiToken.objects.from_key(key)
+        # Tokens of the site's one kind (utils.tokens), only those for the API
+        token = find_token(key, get_surface('api'))
         if token is None:
             return None
-        token.touch()
-        request.user, request.api_token = token.user, token
-        return self.authorize(request, token)
+        touch(token)
+        request.user, request.api_token = token.user, PersonalToken(token)
+        return self.authorize(request, request.api_token)
 
 
 class SessionAuth(ScopedAuth, NinjaSessionAuth):

@@ -16,6 +16,7 @@ My personal and very opinionated Django boilerplate for quickly starting project
 - [Django Channels](https://channels.readthedocs.io/) for WebSockets: pages refresh the regions that a change affects, live
 - Site configuration in the admin ([django-solo](https://github.com/lazybird/django-solo)): maintenance mode, sign-ups open or closed, emails sent or only logged, API on or off
 - REST API ([Django Ninja](https://django-ninja.dev/)) at `/api/v1/`, with OpenAPI docs at `/api/v1/docs`: personal tokens made on the account page, each with its own permissions (never more than its user's), and endpoints that share their rules with the web views. Off until the site configuration turns it on
+- MCP server at `/mcp` ([official SDK](https://github.com/modelcontextprotocol/python-sdk)), so AI assistants (Claude, ChatGPT, Cursor, local agents with open-weight models…) can read the user's data, and change it only where the developer allowed it: they connect with "Sign in and allow" (OAuth 2.1, the site as provider through allauth) or a personal MCP token. Independent of the API, with the same kind of token. Off until the site configuration turns it on
 - Superusers can view the site as another user ([django-impersonate](https://code.netlandish.com/~petersanchez/django-impersonate)), from the admin's user list; every session is logged
 - Notifications: in-app list with a live bell, email and Web Push, per-user settings
 - Installable app (PWA): manifest, icons made from one PNG, and a service worker that keeps the pages seen for when there is no connection
@@ -137,6 +138,8 @@ The project includes a Makefile with useful commands:
 | `EMAIL_USE_TLS`, `EMAIL_USE_SSL`, `EMAIL_TIMEOUT` | STARTTLS (default, port 587) or implicit TLS (port 465, with `EMAIL_USE_TLS=False`); timeout 10 s |
 | `ADMINS` | Comma-separated addresses that get an email for each server error (500s, failed Celery tasks) with the traceback, when `DEBUG` is off. Sent from `SERVER_EMAIL`, so `EMAIL_BACKEND` must send real emails |
 | `DEFAULT_FROM_EMAIL`, `SERVER_EMAIL` | Sender of the emails; default `SITE_NAME <noreply@localhost>` |
+| `IDP_OIDC_PRIVATE_KEY` | RSA key that signs the OAuth provider's tokens (MCP connections). Make it with `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048` and put it on one line with `\n` for the line breaks. Unset, each process makes its own on start: fine in development, set it in production |
+| `IDP_OIDC_CIMD_ALLOWED_HOSTS` | Comma-separated hosts whose programs may identify themselves with a URL (OAuth Client ID Metadata Documents); default `claude.ai,claude.com`. Any other program registers itself (dynamic registration) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push; off while the keys are empty. Make them with `docker exec -w /app/app app_web python manage.py generate_vapid_keys` and keep the private one secret. The subject is a `mailto:` or `https:` contact for the push services |
 
 ## App name and icons
@@ -167,6 +170,15 @@ docker compose --profile prod up -d
 The images do not contain `.env`: Compose passes it to the containers as environment variables. The CSS is built when the image is built, and `web_prod` collects the static files and applies migrations on start.
 
 nginx listens only on `127.0.0.1:${NGINX_PORT}` (default 8080): put the server's reverse proxy in front of it, terminating TLS and forwarding `X-Forwarded-Proto`, which nginx passes on to Django. nginx re-resolves the app containers' names, so `docker compose up -d --build` does not need an nginx restart.
+
+### MCP server
+
+Turn it on in the site configuration (admin, "Enable MCP"). Its address is `SITE_URL` + `mcp` (e.g. `https://example.com/mcp`). nginx sends `/mcp` to the ASGI server (`ws_prod`, Daphne), like the WebSockets; set `IDP_OIDC_PRIVATE_KEY`, so the provider's signing key (published at `/.well-known/jwks.json`) is the same in every process and after restarts.
+
+To connect an assistant:
+
+- **With "Sign in and allow" (OAuth)**: add the server's URL as a custom connector or remote MCP server in the client (claude.ai, ChatGPT, Claude Code, Cursor…). The client registers itself, opens the site's consent page, where the user chooses read only or read and write, and gets its own token. The user sees and disconnects these apps on "AI assistants (MCP)" in their account.
+- **With a personal MCP token**, for clients without OAuth (scripts, local agents): make one on that same page and send it as `Authorization: Bearer tok_…`. For Claude Code, the page shows the command, e.g. `claude mcp add --transport http app https://example.com/mcp --header "Authorization: Bearer tok_…"`.
 
 ### Maintenance page
 
@@ -215,6 +227,7 @@ To try the production stack on your machine first, run `make prod-local` (http:/
 │   ├── siteconfig/        # Site configuration (admin): maintenance mode, sign-ups, emails
 │   ├── notifications/     # Notifications: list, settings, email and Web Push
 │   ├── api/               # REST API (Django Ninja): tokens, scopes, errors
+│   ├── mcp_server/        # MCP server for AI assistants: registry, tokens page
 │   ├── utils/             # Shared helpers (htmx responses, navigation…)
 │   ├── ws/                # WebSocket consumers
 │   ├── templates/         # Base layout, app shell, Cotton components, allauth overrides

@@ -1,0 +1,20 @@
+{% extends 'app/base.html' %}
+{% load i18n %}
+
+{% block content %}
+{% partialdef app_content inline %}
+<c-frame>
+    <section class="flex flex-col gap-5 p-4">
+        <c-token-key :token="token" :key="key" />
+        <div class="flex flex-col gap-2 text-sm text-base-content/70">
+            <p>{% translate 'In the assistant, add an MCP server (Streamable HTTP) with this address and header:' %}</p>
+            <pre class="overflow-x-auto rounded-box bg-base-200 p-3 text-xs"><code>{{ mcp_url }}
+Authorization: Bearer {{ token.key_prefix }}…</code></pre>
+            <p>{% translate 'For example, in Claude Code:' %}</p>
+            <pre class="overflow-x-auto rounded-box bg-base-200 p-3 text-xs"><code>claude mcp add --transport http {{ server_name }} {{ mcp_url }} --header "Authorization: Bearer {{ token.key_prefix }}…"</code></pre>
+        </div>
+        <c-link url="{% url 'mcp_tokens:list' %}" direction="right" class="btn btn-soft">{% translate 'Done' %}</c-link>
+    </section>
+</c-frame>
+{% endpartialdef app_content %}
+{% endblock content %}

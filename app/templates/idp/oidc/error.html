@@ -1,0 +1,19 @@
+{% extends 'idp/oidc/base.html' %}
+{% load i18n %}
+{# The OAuth provider could not go on (users/oidc.py): a bad request from the program #}
+
+{% block head_title %}{% translate 'Error' %}{% endblock head_title %}
+
+{% block content %}
+    <h1 class="mb-2 text-2xl font-bold text-base-content">{% translate 'The connection could not be made' %}</h1>
+    <div class="alert alert-soft alert-error flex-col items-start" role="alert">
+        {% if error_form %}
+            {% for field, errors in error_form.errors.items %}{% for error in errors %}<div>{{ error }}</div>{% endfor %}{% endfor %}
+        {% else %}
+            {# An OAuth error (description) or Django's ValidationError (messages) #}
+            <div>{% if error.description %}{{ error.description }}{% else %}{{ error.messages|join:' ' }}{% endif %}</div>
+        {% endif %}
+    </div>
+    <p class="mt-2 text-sm text-base-content/60">{% translate 'Go back to the program and try connecting again.' %}</p>
+    <a href="{% url 'home:home' %}" class="btn btn-soft mt-4">{% translate 'Go to the app' %}</a>
+{% endblock content %}

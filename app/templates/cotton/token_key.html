@@ -1,0 +1,21 @@
+<c-vars token key />
+{% load i18n %}
+{% comment %}
+A new personal token's key, shown once with a button to copy it (the API's and the
+MCP server's token pages; utils.tokens):
+    <c-token-key :token="token" :key="key" />
+{% endcomment %}
+<div role="alert" class="alert alert-soft alert-warning flex items-start gap-2">
+    <span class="icon-[solar--danger-triangle-linear] size-5 shrink-0"></span>
+    <p>{% translate 'Copy the key now and keep it somewhere safe: it will not be shown again.' %}</p>
+</div>
+<div class="flex flex-col gap-1">
+    <label class="label-text" for="token-key">{% blocktranslate with name=token.name %}Key of “{{ name }}”{% endblocktranslate %}</label>
+    <div class="flex gap-2">
+        <input id="token-key" class="input font-mono" value="{{ key }}" readonly>
+        <button type="button" class="btn btn-primary" data-copy="#token-key" data-copied="{% translate 'Copied' %}">
+            <span class="icon-[solar--copy-linear] size-5"></span>
+            {% translate 'Copy' %}
+        </button>
+    </div>
+</div>
