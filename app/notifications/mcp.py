@@ -8,6 +8,7 @@ from typing import Annotated, Optional
 from urllib.parse import urljoin
 
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 from pydantic import BaseModel, Field
 
 from mcp_server.registry import prompt, tool
@@ -35,7 +36,7 @@ class MarkedOut(BaseModel):
     unread: int = Field(description='How many are still not read')
 
 
-@tool(title='List notifications')
+@tool(title=_('List notifications'))
 def list_notifications(
     user,
     unread_only: Annotated[bool, Field(description='Only those not read yet')] = False,
@@ -56,7 +57,7 @@ def list_notifications(
     return NotificationPage(items=items, count=notifications.count(), unread=unread_count(user))
 
 
-@tool(access='write', destructive=False, title='Mark notifications read')
+@tool(access='write', destructive=False, title=_('Mark notifications read'))
 def mark_notifications_read(
     user,
     ids: Annotated[Optional[list[int]], Field(description='Those to mark; leave it out to mark all of them')] = None,
@@ -66,7 +67,7 @@ def mark_notifications_read(
     return MarkedOut(marked=marked, unread=unread_count(user))
 
 
-@prompt(title='Summarize my notifications')
+@prompt(title=_('Summarize my notifications'))
 def summarize_notifications(user) -> str:
     """Ask the assistant for a short summary of the unread notifications."""
     return (

@@ -36,6 +36,7 @@ import inspect
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 
+from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist, PermissionDenied, ValidationError
@@ -184,9 +185,23 @@ class ReadOnly:
         return execute(sql, params, many, context)
 
 
+def in_django(func):
+    """
+    func as a coroutine function, run in Django's sync thread between two
+    close_old_connections(): /mcp never goes through Django's request handling, which
+    is what drops broken or stale connections (e.g. after the database restarted).
+    """
+    def run(*args, **kwargs):
+        close_old_connections()
+        try:
+            return func(*args, **kwargs)
+        finally:
+            close_old_connections()
+    return sync_to_async(run, thread_sensitive=True)
+
+
 def call(capability, access_token, kwargs):
-    """Run a capability as the token's user (sync, in Django's thread: server.py awaits it)."""
-    close_old_connections()
+    """Run a capability as the token's user (sync, in Django's thread: server.py awaits it with in_django())."""
     try:
         user = check(capability, access_token)
         with translation.override(user.notification_language), ExitStack() as stack:
@@ -200,8 +215,6 @@ def call(capability, access_token, kwargs):
         raise McpError(str(error) or _('You are not allowed to do this.')) from error
     except (Http404, ObjectDoesNotExist) as error:
         raise McpError(_('Not found.')) from error
-    finally:
-        close_old_connections()
 
 
 def surface_lines():

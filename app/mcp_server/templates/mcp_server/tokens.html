@@ -87,7 +87,7 @@
                                             {% if not app.verified %}· <span class="text-warning">{% translate 'Not verified' %}</span>{% endif %}
                                         </p>
                                         <p class="text-xs text-base-content/60">
-                                            {% blocktranslate with when=app.connected_at|naturaltime %}Last allowed {{ when }}{% endblocktranslate %}
+                                            {% blocktranslate with when=app.last_active_at|naturaltime %}Last active {{ when }}{% endblocktranslate %}
                                         </p>
                                     </div>
                                     {% if not impersonating %}

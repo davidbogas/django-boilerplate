@@ -9,6 +9,7 @@ from mcp.client.streamable_http import streamable_http_client
 from siteconfig.models import SiteConfiguration
 
 from . import server, services
+from .asgi import McpRouter
 
 URL = 'http://testserver/mcp'
 
@@ -40,8 +41,11 @@ class McpTestCase(TestCase):
             server.build.cache_clear()
             server.app.cache_clear()
             app = server.app()
+            # Through the router, as in production (switch, Host, Origin); its lifespan run here
+            router = McpRouter(django_app=None)
+            router.mcp_app = app
             async with app.router.lifespan_context(app):
-                async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url='http://testserver') as http:
+                async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=router), base_url='http://testserver') as http:
                     return await func(http)
         return async_to_sync(run)()
 
@@ -58,7 +62,8 @@ class McpTestCase(TestCase):
         if key:
             headers['Authorization'] = f'Bearer {key}'
         headers.setdefault('Accept', 'application/json, text/event-stream')
+        host = headers.pop('Host', None)
 
         async def run(http):
-            return await http.post('/mcp', json=body, headers=headers)
+            return await http.post(f'http://{host}/mcp' if host else '/mcp', json=body, headers=headers)
         return self.asgi(run)

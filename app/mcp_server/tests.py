@@ -1,4 +1,5 @@
 import ast
+import asyncio
 import base64
 import hashlib
 import json
@@ -128,7 +129,8 @@ class McpOffTests(TestCase):
             async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=with_mcp(django_app)),
                                           base_url='http://testserver') as http:
                 return await http.post('/mcp', json={})
-        response = async_to_sync(run)()
+        with mock.patch('mcp_server.registry.close_old_connections'):  # Keeps the test's transaction
+            response = async_to_sync(run)()
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()['error'], 'mcp_disabled')
 
@@ -259,6 +261,31 @@ class ServerTests(McpTestCase):
             self.assertFalse(self.call(key, 'list_notifications').is_error)
             result = self.call(key, 'list_notifications')
         self.assertTrue(result.is_error)
+
+    def test_hosts_as_django_accepts_them(self):
+        key = self.token(self.user)
+        body = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}
+        with self.settings(ALLOWED_HOSTS=['.example.com']):  # Any subdomain
+            self.assertEqual(self.post(body, key, Host='www.example.com').status_code, 200)
+            self.assertEqual(self.post(body, key, Host='example.com:8443').status_code, 200)
+            self.assertEqual(self.post(body, key, Host='evil.test').status_code, 400)
+
+    def test_browsers_only_from_the_site(self):
+        key = self.token(self.user)
+        body = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}
+        self.assertEqual(self.post(body, key, Origin='https://evil.test').status_code, 403)
+        self.assertEqual(self.post(body, key, Origin=settings.SITE_URL.rstrip('/')).status_code, 200)
+
+    def test_personal_tokens_survive_a_new_site_url(self):
+        key = self.token(self.user)
+        with self.settings(SITE_URL='https://new.example.com/', ALLOWED_HOSTS=['testserver']):
+            self.assertEqual(self.post({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}, key).status_code, 200)
+
+    def test_connections_are_cleaned_around_each_call(self):
+        key = self.token(self.user)
+        with mock.patch('mcp_server.registry.close_old_connections') as close:
+            self.call(key, 'list_notifications')
+        self.assertGreaterEqual(close.call_count, 4)  # Before and after the token check and the call
 
     def test_use_is_recorded(self):
         key = self.token(self.user)
@@ -421,6 +448,16 @@ class OAuthTests(McpTestCase):
         SiteConfiguration.objects.update(maintenance_mode=True)
         self.register()
 
+    def test_a_new_password_cuts_connected_apps_off(self):
+        client_id = self.register()
+        token = self.exchange(client_id, self.consent(client_id, [READ])).json()['access_token']
+        personal = self.token(self.user)
+        self.user.set_password('another-Long-password-43')
+        self.user.save()
+        self.assertEqual(self.post({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}, token).status_code, 401)
+        self.assertEqual(services.connected_apps(self.user), [])
+        self.assertEqual(self.post({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}, personal).status_code, 200)  # Personal ones stay, as API keys
+
     def test_disconnect(self):
         client_id = self.register()
         token = self.exchange(client_id, self.consent(client_id, [READ, WRITE])).json()['access_token']
@@ -481,6 +518,54 @@ class PageTests(McpTestCase):
         response = self.client.post('/account/mcp-tokens/new/', {'name': 'X', 'expiration': 30, 'access': 'read'})
         self.assertEqual(response.status_code, 403)
         self.assertEqual(services.user_tokens(self.user), [])
+
+
+class LifespanTests(TestCase):
+    def test_a_failed_start_is_tried_again(self):
+        from .asgi import LifespanStarter
+
+        starts = []
+
+        async def app(scope, receive, send):
+            if scope['type'] == 'lifespan':
+                await receive()
+                starts.append(1)
+                if len(starts) == 1:
+                    await send({'type': 'lifespan.startup.failed', 'message': 'boom'})
+                    return
+                await send({'type': 'lifespan.startup.complete'})
+                await asyncio.Event().wait()  # Lives on
+            else:
+                await send({'type': 'http.response.start', 'status': 200, 'headers': []})
+                await send({'type': 'http.response.body', 'body': b'ok'})
+
+        starter = LifespanStarter(app)
+
+        async def run():
+            async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=starter), base_url='http://testserver') as http:
+                with self.assertRaises(RuntimeError):
+                    await http.get('/')
+                response = await http.get('/')
+            starter.task.cancel()
+            return response
+        self.assertEqual(async_to_sync(run)().status_code, 200)
+        self.assertEqual(len(starts), 2)
+
+
+class CleanupTests(TestCase):
+    def test_unused_self_registered_programs_are_removed(self):
+        from users.tasks import clean_oauth
+
+        old = timezone.now() - timedelta(days=31)
+        unused = Client.objects.create(id='unused', name='Unused', type='public', data={'dcr': True})
+        used = Client.objects.create(id='used', name='Used', type='public', data={'dcr': True})
+        Client.objects.filter(pk__in=['unused', 'used']).update(created_at=old)
+        user = User.objects.create_user('ana@example.com', PASSWORD, name='Ana')
+        Token.objects.create(type='at', hash='a' * 64, client=used, user=user)
+        Token.objects.create(type='ia', hash='b' * 64, client=None)  # Without a client: NOT IN would match nothing
+        clean_oauth()
+        self.assertEqual(list(Client.objects.filter(pk__in=['unused', 'used']).values_list('pk', flat=True)), ['used'])
+        self.assertFalse(Client.objects.filter(pk=unused.pk).exists())
 
 
 class ServiceWorkerTests(TestCase):

@@ -4,7 +4,7 @@ from allauth.idp.oidc.models import Client, Token
 from celery import shared_task
 from django.core.mail import EmailMultiAlternatives
 from django.core.management import call_command
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 
@@ -43,6 +43,6 @@ def clean_oauth():
     call_command('oidc_cleartokens')
     cutoff = timezone.now() - timedelta(days=UNUSED_CLIENT_DAYS)
     unused = Client.objects.filter(Q(data__dcr=True) | Q(data__cimd=True), created_at__lt=cutoff).exclude(
-        pk__in=Token.objects.values('client_id'),
+        Exists(Token.objects.filter(client=OuterRef('pk'))),  # Not NOT IN: Token.client may be NULL
     )
     unused.delete()

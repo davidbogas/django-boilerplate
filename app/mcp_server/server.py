@@ -13,7 +13,6 @@ import inspect
 from datetime import timezone as dt_timezone
 from functools import cache
 
-from asgiref.sync import sync_to_async
 from django.conf import settings
 from mcp.server import MCPServer
 from mcp.server.auth.middleware.auth_context import get_access_token
@@ -42,7 +41,7 @@ class TokenVerifier:
     """The SDK's token check: a valid token of the site for the MCP surface, as an AccessToken."""
 
     async def verify_token(self, token):
-        return await sync_to_async(self._verify, thread_sensitive=True)(token)
+        return await registry.in_django(self._verify)(token)
 
     def _verify(self, key):
         mcp = surface()
@@ -70,7 +69,7 @@ class Server(MCPServer):
         def names():
             user = registry.get_user(access_token)
             return {c.name for c in registry.REGISTRY if c.kind == kind and registry.visible(c, access_token, user)}
-        return await sync_to_async(names, thread_sensitive=True)()
+        return await registry.in_django(names)()
 
     async def list_tools(self):
         allowed = await self._allowed('tool')
@@ -98,7 +97,7 @@ def wrap(capability, error_class):
 
     async def wrapper(**kwargs):
         try:
-            return await sync_to_async(registry.call, thread_sensitive=True)(capability, get_access_token(), kwargs)
+            return await registry.in_django(registry.call)(capability, get_access_token(), kwargs)
         except registry.McpError as error:
             raise error_class(str(error)) from error
 
@@ -114,13 +113,16 @@ def wrap(capability, error_class):
 
 
 def transport_security():
-    """The hosts Django accepts (DNS rebinding protection); browsers' Origin only from the site."""
-    hosts = list(settings.ALLOWED_HOSTS)
-    if '*' in hosts:
-        return TransportSecuritySettings(enable_dns_rebinding_protection=False)
-    allowed = [pattern for host in hosts for pattern in (host.lstrip('.'), f'{host.lstrip(".")}:*')]
-    origins = {settings.SITE_URL.rstrip('/'), *settings.CSRF_TRUSTED_ORIGINS}
-    return TransportSecuritySettings(allowed_hosts=allowed, allowed_origins=sorted(origins))
+    """
+    Off: asgi.McpRouter checks the Host (as Django does, ALLOWED_HOSTS with its
+    wildcards, which the SDK's check does not understand) and the Origin.
+    """
+    return TransportSecuritySettings(enable_dns_rebinding_protection=False)
+
+
+def text(value):
+    """Titles shown to people may be lazy translations (in the site's language: the server is built once)."""
+    return str(value) if value is not None else None
 
 
 @cache
@@ -147,13 +149,13 @@ def build():
                 destructive_hint=None if read_only else options['destructive'],
                 open_world_hint=False,
             )
-            server.tool(name=capability.name, title=options['title'], description=options['description'],
+            server.tool(name=capability.name, title=text(options['title']), description=options['description'],
                         annotations=annotations)(wrap(capability, ToolError))
         elif capability.kind == 'resource':
-            server.resource(capability.name, name=options['name'], title=options['title'],
+            server.resource(capability.name, name=options['name'], title=text(options['title']),
                             description=options['description'], mime_type=options['mime_type'])(wrap(capability, ResourceError))
         else:
-            server.prompt(name=capability.name, title=options['title'], description=options['description'])(
+            server.prompt(name=capability.name, title=text(options['title']), description=options['description'])(
                 wrap(capability, ToolError))
     return server
 

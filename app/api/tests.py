@@ -410,6 +410,14 @@ class TokenMigrationTests(TransactionTestCase):
         self.assertEqual(response.json()['email'], 'ana@example.com')
 
 
+class SiteUrlTests(ApiTestCase):
+    def test_keys_survive_a_new_site_url(self):
+        user = User.objects.create_user('ana@example.com', PASSWORD, name='Ana')
+        key = self.token(user, 'me:view')
+        with self.settings(SITE_URL='https://new.example.com/'):
+            self.assertEqual(self.call('get', '/me', key).status_code, 200)
+
+
 class ServiceWorkerTests(TestCase):
     def test_never_stores_the_api(self):
         self.assertContains(self.client.get('/serviceworker.js'), "'/api/'")

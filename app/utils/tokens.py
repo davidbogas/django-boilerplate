@@ -125,9 +125,14 @@ def personal_client(surface):
 
 def covers(token, surface):
     """
-    The token is for this surface: its resources include the surface's, or (an OAuth
-    program that named no resource) its scopes are the surface's.
+    The token is for this surface. A personal token: made for it (its surface's client;
+    not its stored resource, an absolute URL that changes with SITE_URL). An OAuth
+    program's: its resources include the surface's, or (none named) its scopes are the
+    surface's.
     """
+    personal = (token.client.data or {}).get('personal') if token.client_id else None
+    if personal:
+        return personal == surface.key
     resources = token.get_resources()
     if resources:
         return any(_contains(resource, surface.resource) or _contains(surface.resource, resource) for resource in resources)
@@ -144,7 +149,8 @@ def find_token(key, surface):
         .filter(type=Token.Type.ACCESS_TOKEN, user__isnull=False, user__is_active=True)
         .select_related('user', 'client').first()
     )
-    if token is None or not surface.enabled() or not covers(token, surface):
+    # is_valid(): allauth's own check, e.g. OAuth tokens die when the user's password changes
+    if token is None or not token.is_valid() or not surface.enabled() or not covers(token, surface):
         return None
     return token
 
@@ -199,7 +205,7 @@ def revoke_personal_token(user, surface, pk):
 def connected_apps(user, surface):
     """
     [ConnectedApp, ...]: the programs that hold OAuth tokens of the user for the surface
-    (still valid access tokens, or refresh tokens), most recent first.
+    (still valid access tokens, or refresh tokens), most recently active first.
     """
     _Client, Token = _models()
     tokens = (
@@ -209,8 +215,9 @@ def connected_apps(user, surface):
     )
     apps = {}
     for token in tokens:
-        if not covers(token, surface):
+        if not token.is_valid() or not covers(token, surface):
             continue
+        # Its newest token: programs renew theirs about every hour while in use
         app = apps.setdefault(token.client_id, ConnectedApp(token.client, set(), token.created_at))
         app.scopes.update(scope for scope in token.get_scopes() if scope in surface.scope_keys())
     return list(apps.values())
@@ -257,7 +264,7 @@ class PersonalToken:
 class ConnectedApp:
     client: object
     scopes: set
-    connected_at: object
+    last_active_at: object  # When it last got a token
 
     @property
     def verified(self):

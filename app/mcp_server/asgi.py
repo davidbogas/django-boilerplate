@@ -5,13 +5,15 @@ and in production's ws_prod, where nginx sends /mcp):
     application = with_mcp(django_asgi_app)
 
 - Off in the site configuration: 503 for everyone.
+- The Host must be one Django accepts (ALLOWED_HOSTS, wildcards included; 400 like
+  Django) and a browser's Origin the site's own (SITE_URL, CSRF_TRUSTED_ORIGINS; 403):
+  DNS rebinding protection.
 - The SDK's app needs its lifespan started (its task group), which Daphne never does:
   LifespanStarter runs it once, on the first request, for the life of the process.
 """
 import asyncio
 import json
 
-from asgiref.sync import sync_to_async
 
 PATHS = ('/mcp', '/mcp/')
 
@@ -28,8 +30,15 @@ class McpRouter:
     async def __call__(self, scope, receive, send):
         if scope['type'] != 'http' or scope['path'] not in PATHS:
             return await self.django_app(scope, receive, send)
-        if not await sync_to_async(mcp_enabled)():
-            return await disabled(send)
+        from .registry import in_django
+
+        if not await in_django(mcp_enabled)():
+            return await refuse(send, 503, 'mcp_disabled', 'The MCP server is turned off.')
+        headers = {name.decode('latin-1').lower(): value.decode('latin-1') for name, value in scope.get('headers', [])}
+        if not allowed_host(headers.get('host', '')):
+            return await refuse(send, 400, 'invalid_host', 'Invalid Host header.')
+        if 'origin' in headers and not allowed_origin(headers['origin']):
+            return await refuse(send, 403, 'invalid_origin', 'Invalid Origin header.')
         if self.mcp_app is None:
             from .server import app
 
@@ -43,9 +52,28 @@ def mcp_enabled():
     return SiteConfiguration.get_solo().mcp_enabled
 
 
-async def disabled(send):
-    body = json.dumps({'error': 'mcp_disabled', 'error_description': 'The MCP server is turned off.'}).encode()
-    await send({'type': 'http.response.start', 'status': 503,
+def allowed_host(host):
+    """Django's own check of the Host header (ALLOWED_HOSTS, with the test server's in tests)."""
+    from django.conf import settings
+    from django.http.request import split_domain_port, validate_host
+
+    domain, _port = split_domain_port(host)
+    allowed = list(settings.ALLOWED_HOSTS)
+    if settings.DEBUG and not allowed:
+        allowed = ['.localhost', '127.0.0.1', '[::1]']  # As Django in DEBUG
+    return bool(domain) and validate_host(domain, allowed)
+
+
+def allowed_origin(origin):
+    """A browser's request comes from the site itself."""
+    from django.conf import settings
+
+    return origin.rstrip('/') in {settings.SITE_URL.rstrip('/'), *(o.rstrip('/') for o in settings.CSRF_TRUSTED_ORIGINS)}
+
+
+async def refuse(send, status, error, description):
+    body = json.dumps({'error': error, 'error_description': description}).encode()
+    await send({'type': 'http.response.start', 'status': status,
                 'headers': [(b'content-type', b'application/json'), (b'content-length', str(len(body)).encode())]})
     await send({'type': 'http.response.body', 'body': body})
 
@@ -60,7 +88,11 @@ class LifespanStarter:
     async def __call__(self, scope, receive, send):
         if self.started is None:
             self.started = asyncio.ensure_future(self.start())
-        await self.started
+        try:
+            await self.started
+        except Exception:
+            self.started = None  # The next request tries again
+            raise
         await self.app(scope, receive, send)
 
     async def start(self):
