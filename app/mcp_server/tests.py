@@ -397,6 +397,30 @@ class OAuthTests(McpTestCase):
         self.client.get(f'/impersonate/{self.user.pk}/')
         self.assertEqual(self.client.get(self.authorize_url(client_id)).status_code, 403)
 
+    def test_no_device_flow(self):
+        response = self.client.post('/identity/o/api/clients', json.dumps({
+            'client_name': 'Device', 'redirect_uris': [self.REDIRECT], 'token_endpoint_auth_method': 'none',
+            'grant_types': ['urn:ietf:params:oauth:grant-type:device_code', 'refresh_token'],
+        }), content_type='application/json')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['error'], 'invalid_client_metadata')
+        self.assertFalse(Client.objects.exists())
+        client_id = self.register()
+        response = self.client.post('/identity/o/api/device/code', {'client_id': client_id, 'scope': READ})
+        self.assertEqual(response.status_code, 404)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get('/identity/o/device?code=ABCD-EFGH').status_code, 404)
+        self.assertEqual(self.client.post('/identity/o/device', {'code': 'ABCD-EFGH', 'action': 'confirm'}).status_code, 404)
+        for path in ('/.well-known/oauth-authorization-server', '/.well-known/openid-configuration'):
+            data = self.client.get(path).json()
+            self.assertNotIn('device_authorization_endpoint', data)
+            self.assertNotIn('urn:ietf:params:oauth:grant-type:device_code', data['grant_types_supported'])
+            self.assertIn('authorization_code', data['grant_types_supported'])
+
+    def test_registration_skips_maintenance(self):
+        SiteConfiguration.objects.update(maintenance_mode=True)
+        self.register()
+
     def test_disconnect(self):
         client_id = self.register()
         token = self.exchange(client_id, self.consent(client_id, [READ, WRITE])).json()['access_token']

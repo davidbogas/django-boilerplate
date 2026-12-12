@@ -9,23 +9,32 @@ registered with oauth=True and are on (utils.tokens); this module knows none of 
 - Clients: any program may register itself (DCR) or identify itself with a URL on an
   allowed host (CIMD, IDP_OIDC_CIMD_ALLOWED_HOSTS), while some surface takes them.
 - Nobody authorizes a program while viewing the site as someone else.
+- No device flow (RFC 8628): no surface needs it, and its confirmation page would grant
+  what a program asks without showing it nor letting the user choose (not_offered()).
 """
+import json
 from functools import wraps
 
 from allauth.idp.oidc.adapter import DefaultOIDCAdapter
 from allauth.idp.oidc.views import AuthorizationView, client_registration as _client_registration, configuration
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import JsonResponse
+from allauth.idp.oidc.models import Client
+from django.contrib.auth.decorators import login_not_required
+from django.http import Http404, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 from django.utils.translation import gettext as _
 
 from utils.tokens import oauth_surfaces, surface_for_resource
+
+# Grant types no program may use (not_offered())
+REFUSED_GRANTS = {Client.GrantType.DEVICE_CODE.value}
 
 # The provider's machine-facing views (JSON for programs): never the maintenance page
 # nor the onboarding step (siteconfig and users middlewares)
 MACHINE_VIEWS = (
     'idp:oidc:configuration', 'idp:oidc:jwks', 'idp:oidc:token', 'idp:oidc:revoke', 'idp:oidc:userinfo',
-    'idp:oidc:introspect', 'idp:oidc:client_registration', 'idp:oidc:device_code', 'oauth_authorization_server',
+    'idp:oidc:introspect', 'idp:oidc:client_registration', 'oauth_authorization_server', 'oauth_client_registration',
 )
 
 
@@ -51,6 +60,13 @@ class OIDCAdapter(DefaultOIDCAdapter):
 
     def is_cimd_url_allowed(self, url):
         return bool(oauth_surfaces()) and super().is_cimd_url_allowed(url)
+
+    def populate_server_metadata(self, metadata):
+        """Not offered: the device flow (not_offered())."""
+        metadata.pop('device_authorization_endpoint', None)
+        metadata['grant_types_supported'] = [
+            grant for grant in metadata.get('grant_types_supported', []) if grant not in REFUSED_GRANTS
+        ]
 
     def validate_resource_uris(self, *, uris, **kwargs):
         offered = {surface.key for surface in oauth_surfaces()}
@@ -79,7 +95,27 @@ def client_registration(request, *args, **kwargs):
             'error': 'access_denied',
             'error_description': _('This site takes no connections from programs right now.'),
         }, status=403)
+    try:
+        grants = set(json.loads(request.body or b'{}').get('grant_types') or [])
+    except (ValueError, AttributeError, TypeError):
+        grants = set()  # allauth answers the malformed request
+    if grants & REFUSED_GRANTS:
+        return JsonResponse({
+            'error': 'invalid_client_metadata',
+            'error_description': _('Unsupported grant type: %(grants)s') % {'grants': ', '.join(sorted(grants & REFUSED_GRANTS))},
+        }, status=400)
     return _client_registration(request, *args, **kwargs)
+
+
+@csrf_exempt
+@login_not_required
+def not_offered(request, *args, **kwargs):
+    """
+    allauth's device flow (its code endpoint and confirmation page) does not exist here:
+    the confirmation grants the scopes the program asked for without showing them, and
+    with no warning about programs that registered themselves.
+    """
+    raise Http404
 
 
 # RFC 8414 metadata: the same document as /.well-known/openid-configuration, at the path

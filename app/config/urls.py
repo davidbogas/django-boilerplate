@@ -31,6 +31,8 @@ urlpatterns = [
     # OAuth 2.1 provider ("Tokens and OAuth" in CLAUDE.md): /identity/o/… and /.well-known/…
     path('identity/o/authorize', oidc.authorization, name='oauth_authorize'),  # Before allauth's: no impersonation
     path('identity/o/api/clients', oidc.client_registration, name='oauth_client_registration'),  # Closed with no surface
+    path('identity/o/device', oidc.not_offered),  # No device flow
+    path('identity/o/api/device/code', oidc.not_offered),
     path('.well-known/oauth-authorization-server', oidc.authorization_server_metadata, name='oauth_authorization_server'),
     path('', include('allauth.idp.urls')),
     *surfaces,
