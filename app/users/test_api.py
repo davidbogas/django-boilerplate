@@ -164,7 +164,13 @@ class UsersTests(ApiTestCase):
 
     def test_delete(self):
         self.assertEqual(self.call('delete', f'/users/{self.ana.pk}', self.key).status_code, 204)
-        self.assertFalse(User.objects.filter(pk=self.ana.pk).exists())
+        # Anonymized, not removed (users.services.delete_account)
+        self.ana.refresh_from_db()
+        self.assertIsNotNone(self.ana.deleted_at)
+        self.assertFalse(self.ana.is_active)
+        self.assertEqual(self.call('get', f'/users/{self.ana.pk}', self.key).json()['display_name'], 'Deleted user')
+        response = self.call('patch', f'/users/{self.ana.pk}', self.key, {'is_active': True})
+        self.assertEqual(response.status_code, 422)
         self.assertEqual(self.call('delete', f'/users/{self.staff.pk}', self.key).status_code, 403)
         self.assertEqual(self.call('delete', f'/users/{self.admin.pk}', self.key).status_code, 403)
         self.assertTrue(User.objects.filter(pk=self.admin.pk).exists())

@@ -214,6 +214,27 @@ class NavigationTests(SimpleTestCase):
             self.assertEqual({item['direction'] for item in nav_items('/other/')}, {'right'})
 
 
+    def test_pages_under_an_item_mark_it(self):
+        account = lambda view_name: [item['active'] for item in nav_items('/somewhere/', view_name=view_name)][-1]
+        for view_name in ('users:account', 'users:delete', 'account_email', 'account_change_password',
+                          'notifications:settings', 'api_tokens:list', 'mcp_tokens:list'):
+            with self.subTest(view_name):
+                self.assertTrue(account(view_name))
+        self.assertFalse(account('notifications:list'))
+        self.assertFalse(account('home:home'))
+        # Its own page is marked by its URL, without a view name too
+        self.assertTrue(nav_items('/account/')[-1]['active'])
+
+    def test_marked_item_on_a_section_page_is_still_a_link(self):
+        request = make_request('/account/email/')
+        request.user = mock.Mock(is_staff=False, is_authenticated=True)
+        request.resolver_match = mock.Mock(view_name='account_email')
+        html = render_to_string('app/sidebar.html', request=request)
+        self.assertIn('class="menu-active"', html)
+        self.assertIn('hx-get="/account/"', html)
+        self.assertEqual(html.count('menu-active'), 1)
+
+
 NAV_WITH_FLAGS = [
     {'url_name': 'home:home', 'icon': '', 'label': 'Home'},
     {'url_name': 'admin:index', 'icon': '', 'label': 'Admin',

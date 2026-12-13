@@ -49,6 +49,7 @@ class UserOut(Schema):
     is_superuser: bool
     date_joined: datetime
     last_login: Optional[datetime]
+    deleted_at: Optional[datetime] = Field(description="When the account was deleted (it stays, anonymized), or null")
 
     @staticmethod
     def resolve_avatar(user, context):
@@ -162,6 +163,10 @@ def update_user(request, user_id: int, payload: UserPatch):
 
 @router.delete('/users/{int:user_id}', response={204: None}, auth=requires(USERS, 'delete'))
 def delete_user(request, user_id: int):
-    """Delete an account and everything that belongs to it. Not your own; superusers only by superusers."""
+    """
+    Delete an account: it is anonymized, as when its user deletes it, and what is only
+    theirs goes. Not your own; superusers only by superusers. 422 when it cannot be
+    deleted yet (e.g. the last superuser).
+    """
     services.delete_user(request.user, get_object_or_404(User, pk=user_id))
     return 204, None

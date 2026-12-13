@@ -6,6 +6,15 @@ The landing page: what visitors who are not signed in see at the home URL
 project's own.
 {% endcomment %}
 
+{% block head %}
+{# The installed app has no landing: signing out or the logo lead here, so it goes on to the sign in page #}
+<script>
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+        location.replace('{% url "account_login" %}');
+    }
+</script>
+{% endblock head %}
+
 {% block site_content %}
 <section class="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 px-4 py-20 text-center lg:py-32">
     <img src="{% static 'images/favicon.svg' %}" alt="" class="size-16">

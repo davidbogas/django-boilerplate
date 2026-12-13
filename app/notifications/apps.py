@@ -9,3 +9,8 @@ class NotificationsConfig(AppConfig):
 
     def ready(self):
         from . import types  # noqa: F401  Registers the notification types
+        from users.services import register_account_hooks
+
+        from .services import forget_user
+
+        register_account_hooks(cleanup=forget_user)

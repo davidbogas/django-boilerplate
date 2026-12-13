@@ -68,6 +68,9 @@ class User(AbstractUser):
     # Last language seen from the browser, for what is sent without a request (emails,
     # notifications) to users who follow the browser
     browser_language = models.CharField(max_length=10, blank=True, editable=False)
+    # When the user deleted the account: the row stays, anonymized, so what others
+    # keep that points to it still adds up (services.delete_account)
+    deleted_at = models.DateTimeField(_('Deleted'), null=True, blank=True, editable=False)
 
     @property
     def notification_language(self):
@@ -77,10 +80,12 @@ class User(AbstractUser):
     @property
     def display_name(self):
         """The name, or the first part of the email until there is one."""
+        if self.deleted_at:
+            return str(_('Deleted user'))
         return self.name or self.email.split('@')[0]
 
     def __str__(self):
-        return self.email
+        return str(_('Deleted user')) if self.deleted_at else self.email
 
 
 delete_files_on_change(User, 'avatar')

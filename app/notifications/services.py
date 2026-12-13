@@ -76,8 +76,8 @@ def notify(kind, recipients, *, actor=None, channels=None, **context):
     notification_type = get_type(kind)
     created = []
     for recipient in recipients:
-        if actor is not None and recipient.pk == actor.pk:
-            continue
+        if (actor is not None and recipient.pk == actor.pk) or not recipient.is_active:
+            continue  # Not the actor, nor deactivated or deleted accounts
         with translation.override(recipient.notification_language):
             content = notification_type.render(recipient=recipient, actor=actor, **context)
         notification = Notification.objects.create(
@@ -105,3 +105,10 @@ def deliver(notification, channels=None):
             send_notification_push.delay(notification.pk)
     except Exception:  # A broker outage must not break the request that notified
         logger.exception('Could not queue notification %s', notification.pk)
+
+
+def forget_user(user):
+    """When an account is deleted (users.services.delete_account): its notifications, settings and devices."""
+    user.notifications.all().delete()
+    user.notification_settings.all().delete()
+    user.push_subscriptions.all().delete()

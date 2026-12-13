@@ -16,16 +16,13 @@ HTMX, so the current page is marked.
             {% nav_items as items %}
             {% for item in items %}
                 <li{% if item.push_down %} class="mt-auto"{% endif %}>
-                    {% if item.active %}
-                        <span class="menu-active" aria-current="page">
-                            <span class="{{ item.icon }} size-5"></span>{{ item.label }}
-                        </span>
-                    {% elif item.external %}
-                        <a href="{{ item.url }}">
+                    {% if item.external %}
+                        <a href="{{ item.url }}"{% if item.active %} class="menu-active"{% endif %}>
                             <span class="{{ item.icon }} size-5"></span>{{ item.label }}
                         </a>
                     {% else %}
-                        <c-link url="{{ item.url }}" direction="{{ item.direction }}">
+                        {# Marked on its section's pages too, where it still leads to its own page #}
+                        <c-link url="{{ item.url }}" direction="{{ item.direction }}" class="{% if item.active %}menu-active{% endif %}">
                             <span class="{{ item.icon }} size-5"></span>{{ item.label }}
                         </c-link>
                     {% endif %}

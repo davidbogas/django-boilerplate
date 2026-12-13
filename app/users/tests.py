@@ -390,3 +390,22 @@ class ImpersonateTests(TestCase):
         self.client.get('/', HTTP_ACCEPT_LANGUAGE='en')
         self.user.refresh_from_db()
         self.assertEqual(self.user.browser_language, '')
+
+
+class SaveWithTests(TestCase):
+    """users.views.save_with(): a service's errors go to the form's fields."""
+
+    def test_errors_by_field(self):
+        from django.core.exceptions import ValidationError
+
+        from .views import save_with
+
+        def service():
+            raise ValidationError({'name': ['Taken.'], 'other': ['Not on the form.']})
+
+        form = forms.Form({'name': 'x'})
+        form.fields['name'] = forms.CharField()
+        self.assertTrue(form.is_valid())
+        self.assertFalse(save_with(form, service))
+        self.assertEqual(form.errors['name'], ['Taken.'])
+        self.assertEqual(form.non_field_errors(), ['Not on the form.'])

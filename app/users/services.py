@@ -3,7 +3,8 @@ What can be done with accounts, for the web views and the API alike (see "API" i
 CLAUDE.md). Rules live here, not in the views: invalid values raise
 ValidationError by field, actions not allowed raise PermissionDenied.
 
-The user's own account: update_account(), set_avatar(), remove_avatar().
+The user's own account: update_account(), set_avatar(), remove_avatar(),
+delete_account() (with the other apps' hooks: register_account_hooks()).
 Other people's (the API's `users`, for those with the Django permissions):
 create_user(), update_user(), delete_user().
 """
@@ -11,6 +12,7 @@ from allauth.account.adapter import get_adapter
 from allauth.account.forms import default_token_generator
 from allauth.account.models import EmailAddress
 from allauth.account.utils import user_pk_to_url_str
+from allauth.idp.oidc.models import Client as OAuthClient, Token as OAuthToken
 from allauth.utils import build_absolute_uri
 from django import forms
 from django.conf import settings
@@ -18,6 +20,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from utils.models import validate_fields
@@ -134,6 +137,8 @@ def update_user(by, user, **fields):
     unknown = set(fields) - MANAGED_FIELDS
     if unknown:
         raise ValueError(f'Not editable fields: {sorted(unknown)}')
+    if user.deleted_at:
+        raise ValidationError(_('This account has been deleted.'))
     check_can_manage(by, user, [field for field in fields if fields[field] != getattr(user, field)])
     if user.pk == by.pk and fields.get('is_active') is False:
         raise ValidationError({'is_active': [_('You cannot deactivate your own account.')]})
@@ -150,4 +155,58 @@ def delete_user(by, user):
     if user.pk == by.pk:
         raise PermissionDenied(_('You cannot delete your own account here.'))
     check_can_manage(by, user)
-    user.delete()
+    delete_account(user)
+
+
+# Deleting an account. Other apps say what stops it and clean up what is theirs,
+# registered in their AppConfig.ready(), so this app imports none of them.
+ACCOUNT_HOOKS = []
+
+
+def register_account_hooks(blockers=None, cleanup=None):
+    """
+    blockers(user) -> texts of what must be settled first (shown on the delete page;
+    any text stops the deletion); cleanup(user) runs inside delete_account()'s
+    transaction, before the account is anonymized.
+    """
+    ACCOUNT_HOOKS.append((blockers, cleanup))
+
+
+def account_blockers(user):
+    """What stops the user from deleting their account, as texts to show them."""
+    return [text for blockers, _cleanup in ACCOUNT_HOOKS if blockers for text in blockers(user)]
+
+
+@transaction.atomic
+def delete_account(user):
+    """
+    Delete an account: the row stays, anonymized, so what other people keep that
+    points to it still adds up (it shows as "Deleted user"). Everything that is only
+    the user's goes: their tokens and OAuth programs, email addresses, groups and
+    permissions, photo, and what the other apps clean up. They cannot sign in again
+    and every session of theirs ends (the password changes). Already deleted: nothing.
+    """
+    if user.deleted_at:
+        return user
+    blockers = account_blockers(user)
+    if blockers:
+        raise ValidationError(blockers)
+    if user.is_superuser and not User.objects.filter(is_superuser=True, is_active=True).exclude(pk=user.pk).exists():
+        raise ValidationError(_('The last superuser cannot be deleted.'))
+    for _blockers, cleanup in ACCOUNT_HOOKS:
+        if cleanup:
+            cleanup(user)
+    OAuthToken.objects.filter(user=user).delete()  # Personal tokens and programs' tokens alike
+    OAuthClient.objects.filter(owner=user).delete()
+    EmailAddress.objects.filter(user=user).delete()
+    user.groups.clear()
+    user.user_permissions.clear()
+    user.avatar = None  # The file goes once the transaction commits (delete_files_on_change)
+    user.name = user.first_name = user.last_name = ''
+    user.language = user.browser_language = ''
+    user.email = f'deleted-{user.pk}@deleted.invalid'
+    user.set_unusable_password()
+    user.is_active = user.is_staff = user.is_superuser = False
+    user.deleted_at = timezone.now()
+    user.save()
+    return user

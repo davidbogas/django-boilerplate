@@ -1,0 +1,44 @@
+{% extends 'app/base.html' %}
+{% load i18n custom_tags %}
+{# Deleting the account (users.views.delete): what happens, then the password; or what must be settled first #}
+
+{% block content %}
+{% partialdef app_content inline %}
+<c-frame>
+    <section class="flex flex-col gap-5 p-4">
+        {% if blockers %}
+            <div class="alert alert-soft alert-warning flex-col items-start gap-2" role="alert">
+                <p class="font-medium">{% translate 'You cannot delete your account yet. First settle:' %}</p>
+                <ul class="list-inside list-disc">
+                    {% for blocker in blockers %}<li>{{ blocker }}</li>{% endfor %}
+                </ul>
+            </div>
+        {% else %}
+            <div class="flex flex-col gap-2">
+                <p>{% translate 'If you delete your account:' %}</p>
+                <ul class="list-inside list-disc text-base-content/80">
+                    <li>{% translate 'Your name, photo and email address are removed, and you can no longer sign in.' %}</li>
+                    <li>{% translate 'Your notifications, devices and tokens are deleted, and connected apps lose access.' %}</li>
+                    <li>{% translate 'What other people keep from you stays, shown as from a deleted user.' %}</li>
+                </ul>
+                <p class="font-medium">{% translate 'This cannot be undone.' %}</p>
+            </div>
+
+            {# The answer (the form with its errors) replaces the page content; on success, a whole page load to sign in #}
+            <form method="post" action="{% url 'users:delete' %}" hx-post="{% url 'users:delete' %}"
+                hx-target="#app-content" hx-swap="innerHTML show:top"
+                hx-confirm="{% translate 'Your account and everything that is only yours will be deleted.' %}"
+                data-confirm-title="{% translate 'Delete your account?' %}" data-confirm-label="{% translate 'Delete account' %}" data-confirm-danger
+                class="flex flex-col gap-4">
+                {% csrf_token %}
+                {% for error in form.non_field_errors %}
+                    <p class="text-sm text-error">{{ error }}</p>
+                {% endfor %}
+                <c-input :field="form.password" />
+                <button type="submit" class="btn btn-error">{% translate 'Delete account' %}</button>
+            </form>
+        {% endif %}
+    </section>
+</c-frame>
+{% endpartialdef app_content %}
+{% endblock content %}

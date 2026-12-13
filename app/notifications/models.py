@@ -58,6 +58,8 @@ class NotificationSetting(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['user', 'kind', 'channel'], name='unique_notification_setting')]
+        verbose_name = _('Notification setting')
+        verbose_name_plural = _('Notification settings')
 
 
 class PushSubscription(models.Model):

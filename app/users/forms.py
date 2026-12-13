@@ -40,3 +40,19 @@ class PreferencesForm(forms.ModelForm):
             )
         else:
             del self.fields['language']
+
+
+class DeleteAccountForm(forms.Form):
+    """Deleting the account (users.views.delete) asks for the password again."""
+
+    password = forms.CharField(label=_('Password'), widget=forms.PasswordInput(attrs={'autocomplete': 'current-password'}))
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_password(self):
+        password = self.cleaned_data['password']
+        if not self.user.check_password(password):
+            raise forms.ValidationError(_('The password is not correct.'))
+        return password

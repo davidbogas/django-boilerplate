@@ -2381,6 +2381,9 @@
   .mb-4 {
     margin-bottom: calc(var(--spacing) * 4);
   }
+  .mb-6 {
+    margin-bottom: calc(var(--spacing) * 6);
+  }
   .status {
     display: inline-block;
     aspect-ratio: 1 / 1;
@@ -3097,6 +3100,10 @@
     width: calc(var(--spacing) * 20);
     height: calc(var(--spacing) * 20);
   }
+  .size-28 {
+    width: calc(var(--spacing) * 28);
+    height: calc(var(--spacing) * 28);
+  }
   .input > .select {
     height: auto;
     border-style: var(--tw-border-style);
@@ -3222,6 +3229,12 @@
   }
   .resize {
     resize: both;
+  }
+  .list-inside {
+    list-style-position: inside;
+  }
+  .list-disc {
+    list-style-type: disc;
   }
   .flex-col {
     flex-direction: column;
@@ -4667,6 +4680,9 @@
   .\[\&_a\]\:link a:where(.link-animated):hover::before {
     transform-origin: 0% 50%;
     transform: scale3d(1, 1, 1);
+  }
+  .\[\&_a\]\:inline a {
+    display: inline;
   }
   .\[\&_a\]\:link-primary a {
     --link-color: var(--color-primary);

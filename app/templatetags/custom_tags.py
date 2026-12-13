@@ -74,7 +74,8 @@ def nav_items(context):
     from utils.navigation import nav_items as items_for
 
     request = context.get('request')
-    return items_for(request.path if request else '', getattr(request, 'user', None))
+    match = getattr(request, 'resolver_match', None)
+    return items_for(request.path if request else '', getattr(request, 'user', None), match.view_name if match else '')
 
 
 # Full class names, so Tailwind generates them.

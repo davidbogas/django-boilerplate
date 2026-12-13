@@ -109,6 +109,12 @@
                 {% translate 'Sign out' %}
             </button>
         </form>
+
+        {% if not request.user.is_impersonate %}
+            <c-link url="{% url 'users:delete' %}" class="btn btn-text btn-error btn-sm self-center">
+                {% translate 'Delete account' %}
+            </c-link>
+        {% endif %}
     </section>
 </c-frame>
 {% endpartialdef app_content %}
