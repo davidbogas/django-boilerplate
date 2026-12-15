@@ -88,11 +88,16 @@ const notyf = new Notyf({
   ],
 });
 
+const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 // level: a Django message level (debug, info, success, warning, error)
 function showToast({ level, message }) {
   if (!message) return;
   const type = { error: 'error', warning: 'warning', info: 'info', debug: 'info' }[level] || 'success';
-  notyf.open({ type, message });
+  // Notyf writes the message with innerHTML, and toasts carry text that other people wrote
+  // (names, notification titles, file names): escaped, it is always shown as plain text.
+  // Toasts are plain text everywhere (allauth unescapes its messages), so none is escaped twice.
+  notyf.open({ type, message: escapeHtml(message) });
 }
 
 // Server side: utils.htmx.add_toast() sends an HX-Trigger header with a `toast` event.
